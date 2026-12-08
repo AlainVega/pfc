@@ -1,0 +1,26 @@
+% Encabezados de capítulo para el libro, conservando la clase LNCS.
+% titlesec requiere una definición estándar de subparagraph al cargarse.
+% Se restaura después la definición original de LNCS.
+\let\subparagraphLNCS\subparagraph
+\makeatletter
+\renewcommand\subparagraph{\@startsection{subparagraph}{5}{\parindent}%
+  {3.25ex plus 1ex minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\usepackage{titlesec}
+\let\subparagraph\subparagraphLNCS
+
+% Activar después de las páginas preliminares. Se conservan los contadores
+% de sección para mantener las referencias y la numeración de subsecciones.
+\newcommand{\formatearcapitulos}{%
+  \titleformat{\section}[display]
+    {\normalfont\bfseries\raggedright}
+    {\fontsize{20.74}{25}\selectfont \thesection}
+    {6pt}
+    {\color{black}\titlerule[0.6pt]\vspace{10pt}%
+     \fontsize{20.74}{25}\selectfont}
+  \titleformat{name=\section,numberless}[block]
+    {\normalfont\large\bfseries\raggedright}
+    {}{0pt}{}
+  \titlespacing*{\section}{0pt}{0pt}{20pt}
+  \newcommand{\sectionbreak}{\clearpage}%
+}

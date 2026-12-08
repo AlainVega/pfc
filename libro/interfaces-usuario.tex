@@ -1,0 +1,154 @@
+% Al guardar el PNG indicado, la captura sustituye al marcador al compilar.
+\newcommand{\capturainterfaz}[3]{%
+    \IfFileExists{figuras/interfaces/#1.png}{%
+        \includegraphics[width=\linewidth,height=.42\textheight,keepaspectratio]{figuras/interfaces/#1.png}%
+    }{%
+        \fcolorbox{black!35}{black!3}{%
+            \begin{minipage}[c][5.5cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+                \centering\small
+                \textbf{Captura pendiente: #2}\par\medskip
+                #3\par\medskip
+                {\footnotesize Guardar como \texttt{#1.png}}\par
+                {\footnotesize en \texttt{libro/figuras/interfaces/}.}
+            \end{minipage}%
+        }%
+    }%
+}
+
+\subsubsection{Interfaces de consulta y operación.}
+\label{sec:interfaces}
+Grafana es el punto de consulta para los usuarios que monitorean el transporte.
+Las interfaces de Spark y Airflow se destinan al equipo técnico: permiten
+inspeccionar recursos, ejecuciones y errores. Son interfaces de los componentes
+integrados, no una aplicación web desarrollada específicamente para la tesis.
+Las capturas se obtuvieron directamente de estas interfaces: Grafana consulta
+datos y registros históricos de simulación, y Airflow muestra una ejecución anterior.
+Las capturas de Spark y Kafka UI ilustran el estado del clúster durante su inspección.
+
+\paragraph{Grafana: consulta del transporte.}
+El tablero \textit{Mapa} permite seleccionar empresas y un intervalo temporal.
+El panel \textit{Mapa ubicaciones GPS} presenta la última posición de cada
+vehículo registrada dentro de ese intervalo, con un color fijo por empresa
+(figura~\ref{fig:ui-grafana-transporte}, izquierda). Los contadores total y por empresa
+usan la misma selección. El mapa de calor (derecha) acumula validaciones
+con coordenadas, permite filtrar su resultado y pondera la intensidad por
+la cantidad de eventos en cada zona; no representa pasajeros únicos.
+Si no hay eventos en el periodo elegido,
+el mapa no muestra posiciones de periodos anteriores como actuales.
+La captura corresponde a una ventana histórica de R1 con 1.000 vehículos
+simulados de 50 empresas. Muestra posiciones observadas en ese intervalo;
+no acredita que las unidades continúen en servicio al consultar el tablero.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{grafana-transporte}{Grafana: flota y validaciones}{%
+        Abrir el tablero \textit{Mapa} con sus dos paneles cartográficos.\par
+        Seleccionar todas las empresas y el periodo histórico indicado.\par
+        Conservar los filtros y las fechas visibles.}
+    \caption[Flota y mapa de calor de validaciones en Grafana]{Flota y validaciones simuladas en Grafana, 14 de noviembre de 2026, 11:40--11:50 UTC, durante 1.000/1~s de R1. Izquierda: última posición de 1.000 vehículos, con un color por cada una de las 50 empresas. Derecha: mapa de calor de 600.030 validaciones acumuladas en el intervalo. Los marcadores GPS pueden superponerse.}
+    \label{fig:ui-grafana-transporte}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Grafana: observabilidad de la plataforma.}
+En la carpeta \textit{Plataforma}, el tablero \textit{Cadvisor exporter}
+presenta el uso de CPU y memoria residente (RSS) por contenedor
+(figura~\ref{fig:ui-grafana-plataforma}). El filtro de contenedores y el periodo
+permiten relacionar la actividad de los servicios durante una misma ventana.
+Estas métricas describen los contenedores. Otros tableros complementan esta vista con
+disponibilidad y métricas específicas de Kafka, Spark y ClickHouse.
+Las series se apilan para mostrar su suma; en CPU, 100\,\% equivale al uso de
+un núcleo lógico. La memoria caché se presenta en un panel separado.
+La figura muestra la hora medida de 1.000 vehículos cada segundo en R1.
+El panel de CPU usa una tasa sobre cinco minutos y el de memoria muestra RSS;
+no sustituyen el muestreo de Docker utilizado en el cuadro~\ref{tab:recursos}.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{grafana-plataforma}{Grafana: recursos}{%
+        Abrir \textit{Cadvisor exporter}, en la carpeta Plataforma.\par
+        Mostrar CPU Usage y Memory Usage con sus leyendas.\par
+        Incluir varios contenedores y el intervalo temporal.}
+    \caption[Uso de CPU y memoria en Grafana]{CPU, memoria residente y caché por contenedor en Grafana. Datos de cAdvisor y Prometheus durante 1.000/1~s de R1, el 14 de noviembre de 2026, de 10:50:04 a 11:50:04 UTC.}
+    \label{fig:ui-grafana-plataforma}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Spark: recursos y aplicación.}
+La interfaz de Spark Master presenta los \textit{workers} registrados, los recursos
+disponibles y las aplicaciones activas (figura~\ref{fig:ui-spark}).
+Permite comprobar que el clúster reconoce ambos \textit{workers} y que la aplicación
+de transporte está registrada. La interfaz de la aplicación, alojada en
+Spark Connect, ofrece además las vistas de trabajos, etapas y ejecutores.
+Que un \textit{worker} figure activo no demuestra que todos los flujos estén procesando:
+su progreso debe comprobarse en las consultas y en las métricas de \textit{streaming}.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{spark-master}{Spark Master}{%
+        Abrir \url{http://localhost:8088}.\par
+        Mostrar Workers y Running Applications.\par
+        Deben verse ambos \textit{workers}, sus núcleos y memoria,\par
+        y la aplicación de transporte cuando esté iniciada.}
+    \caption[Recursos y aplicación en Spark Master]{Spark Master con dos \textit{workers} activos y la aplicación de transporte registrada.}
+    \label{fig:ui-spark}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Airflow: dependencias y ejecución de tareas.}
+La interfaz de Airflow permite lanzar DAG, consultar su documentación y revisar
+el estado y los registros de cada tarea. El DAG \texttt{gtfs\_schedule\_load}
+ilustra la preparación de tablas, la descarga del archivo GTFS y su carga en
+ClickHouse (figura~\ref{fig:ui-airflow}). La vista de grafo muestra que la carga
+depende tanto de la disponibilidad del archivo como de la preparación de tablas.
+Los DAG de \textit{streaming} usan la misma interfaz, pero su finalización indica que
+se solicitó el inicio de las consultas; estas continúan en Spark Connect.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{airflow-dag}{Airflow: grafo de tareas}{%
+        Abrir \url{http://localhost:8085}.\par
+        Seleccionar \texttt{gtfs\_schedule\_load} y su vista de grafo.\par
+        Mostrar \texttt{create\_tables}, \texttt{download\_gtfs} y\par
+        \texttt{load\_to\_clickhouse}, sus dependencias y estados.}
+    \caption[Carga GTFS en Airflow]{Dependencias y estados de la carga GTFS en Airflow. Ejecución histórica exitosa del 5 de septiembre de 2026, versión 3 del DAG.}
+    \label{fig:ui-airflow}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Grafana Explore: consulta de registros.}
+Grafana Explore permite consultar los registros centralizados en Loki,
+filtrando por componente, intervalo temporal y contenido del mensaje
+(figura~\ref{fig:ui-grafana-logs}). La consulta mostrada selecciona mensajes
+de \textit{heartbeat} de Kafka durante R1. Los registros incluyen agotamientos
+del tiempo de espera de estas comunicaciones; permiten ubicar el instante y
+el componente afectado, pero no demuestran por sí solos la causa de una demora.
+Esta inspección complementa las curvas de métricas.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{grafana-logs}{Grafana Explore: logs}{%
+        Abrir Explore con la fuente Loki.\par
+        Mostrar la consulta, el intervalo y los mensajes de Kafka.}
+    \caption[Consulta de registros de Kafka en Grafana]{Consulta de logs de Kafka en Grafana Explore mediante Loki. Se muestran mensajes de \textit{heartbeat} del 14 de noviembre de 2026, dentro de la ejecución 1.000/1~s de R1.}
+    \label{fig:ui-grafana-logs}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Kafka UI: estado del clúster.}
+Kafka UI, provista por Kafbat UI, permite inspeccionar \textit{brokers}, tópicos,
+particiones y consumidores. La vista de \textit{brokers}
+(figura~\ref{fig:ui-kafka}) muestra los tres nodos, el controlador activo,
+la distribución de liderazgos y las réplicas sincronizadas.
+La captura corresponde a una inspección con la simulación pausada;
+no representa una medición de rendimiento ni una prueba de recuperación.
+
+\begin{figure}[htbp]
+    \centering
+    \capturainterfaz{kafka-ui}{Kafka UI: brokers}{%
+        Abrir \url{http://localhost:8080}.\par
+        Seleccionar Brokers y mostrar los tres nodos y sus réplicas.}
+    \caption[Estado del clúster en Kafka UI]{Kafka UI con tres \textit{brokers}, 169 particiones disponibles y 507 réplicas sincronizadas, sin réplicas fuera de sincronía. Inspección del 15 de noviembre de 2026 (UTC).}
+    \label{fig:ui-kafka}
+\end{figure}
+\FloatBarrier

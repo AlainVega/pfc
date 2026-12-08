@@ -1,0 +1,982 @@
+\documentclass[runningheads]{llncs} % template "Lecture notes for computer science"
+
+\usepackage[spanish]{babel} % Para el texto en español.
+\usepackage{graphicx} % Required for inserting images
+\usepackage[backend=biber, style=numeric, url=true]{biblatex} % para la bibliografia.
+\addbibresource{bibliografia.bib} % incluir el .bib
+\usepackage{csquotes} % para que los textos citados esten con tipografia de acuerdo con las reglas de csquotes
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{url} 
+\usepackage{booktabs}  % Para líneas de tabla profesionales
+\usepackage{tabularx}  % Para tablas que se ajustan al ancho de página
+\usepackage{longtable} % Lista de siglas distribuida entre páginas.
+\usepackage{ltcaption} % Permite una lista larga sin numeración de cuadro.
+\usepackage{placeins} % Mantener cada diagrama junto al servicio explicado.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\input{arquitectura-estilos.tex}
+\usepackage{ragged2e}  % Para mejorar el alineado en celdas estrechas
+% \usepackage{fancyhdr}
+\input{formato-capitulos.tex}
+\usepackage{hyperref} % For \email command
+\setcounter{tocdepth}{2}
+% \usepackage{microtype}
+% \pagestyle{fancy}
+\setlength{\headheight}{13.07225pt}
+\addtolength{\topmargin}{-1.07225pt}
+% \bibliographystyle{splncs04}
+% \bibliography{references}
+\AtBeginBibliography{\sloppy}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+% \usepackage{enumitem}
+% \setlist{noitemsep, topsep=2pt} % elimina espacio extra entre items
+% \usepackage{setspace}
+% \setstretch{0.95} % un poco más compacto que el normal
+% \usepackage{geometry}
+% \geometry{top=2cm, bottom=2cm}
+% ---------------------------------------------------------------------------------------------------------------
+% PORTADA
+% ---------------------------------------------------------------------------------------------------------------
+\begin{document}
+\title{Plataforma de monitoreo y analítica en tiempo real para el transporte urbano en Asunción}
+% \subtitle{\underline{Primera Entrega}}
+\author{Alain José Vega Zarza \\ 
+Tutoras: D.Sc. Margarita Ruíz Olazar, Ph.D. Magalí González Toñanez}
+\titlerunning{Plataforma de monitoreo y analítica para el transporte urbano en Asunción}
+\authorrunning{Alain José Vega Zarza}
+% \fancyhead[RE]{PFC Alain José Vega Zarza}
+% \fancyhead[LO]{PFC Alain José Vega Zarza}
+\institute{\textbf{Universidad Católica \enquote{Nuestra Señora de la Asunción}} \\
+\textbf{Facultad de Ciencias y Tecnología} \\
+\textbf{Departamento de Electrónica e Informática} \\
+\url{https://www.universidadcatolica.edu.py/} }
+
+% Las páginas preliminares usan destinos romanos sin numeración impresa.
+\pagenumbering{roman}
+\pagestyle{empty}
+\date{diciembre de 2026}
+\input{portada.tex}
+\portadatesis
+\null
+\thispagestyle{empty}
+\clearpage
+\portadatesis
+
+\section*{Agradecimientos}
+\phantomsection
+\addcontentsline{toc}{section}{Agradecimientos}
+
+En primer lugar, a mi familia, por su apoyo incondicional y por brindarme la
+oportunidad de formarme profesionalmente y, en el proceso, crecer como persona. A
+Dios, por darme la fuerza y la perseverancia para superar los obstáculos
+que se presentaron en el camino.
+
+A mis tutoras, la D.Sc. Margarita Ruíz Olazar y la Ph.D. Magalí González Toñanez,
+por acompañarme en la elaboración de este Proyecto Final de Carrera, guiarme
+en la investigación y el desarrollo de la plataforma, y por su predisposición e
+interés en la revisión de este trabajo.
+
+A mis compañeros de carrera, por tantas experiencias compartidas,
+por sus consejos y su amistad, que hicieron más llevadero el camino.
+
+A otros profesores que también merecen ser reconocidos:
+Ing. Geronimo Bellasai, M.Sc. Jose Von Lucken,
+Ing. Carlos Sanchez (D. E. P.), Ing. Mauricio Kreitmayr, Ing. Wilfrido Inchaustti
+e Ing. Linda Riquelme, quienes me marcaron por su pasión por enseñar.
+No hay profesión más noble que la enseñanza.
+
+Al Lic. Omar Irrazabal, por dar siempre una mano y facilitar
+los trámites de la facultad y, aún más importante, por su amistad sincera.
+
+A mis amigos, que me acompañaron en los momentos difíciles y
+celebraron conmigo los logros. Al verme como un ejemplo a
+seguir, sin querer ejercían sobre mí una presión que me impulsaba a superarme.
+
+Finalmente y no menos importante, a mí mismo por no rendirme y por dar este
+último paso para cerrar una hermosa etapa.
+
+\clearpage
+\begingroup
+\small
+\hypersetup{hidelinks}
+\renewcommand{\contentsname}{Índice general}
+\tableofcontents
+\endgroup
+
+\clearpage
+\begingroup
+\small
+\hypersetup{hidelinks}
+\renewcommand{\listtablename}{Índice de cuadros}
+\phantomsection
+\addcontentsline{toc}{section}{Índice de cuadros}
+\listoftables
+\endgroup
+
+\clearpage
+\begingroup
+\small
+\hypersetup{hidelinks}
+\renewcommand{\listfigurename}{Índice de figuras}
+\phantomsection
+\addcontentsline{toc}{section}{Índice de figuras}
+\listoffigures
+\endgroup
+
+\clearpage
+\input{siglas-acronimos.tex}
+
+\clearpage
+\section*{Resumen}
+\phantomsection
+\addcontentsline{toc}{section}{Resumen}
+\begingroup
+\renewcommand{\keywordname}{\textbf{Palabras clave:}}
+La integración de datos operativos del transporte público urbano permite
+monitorear el servicio y apoyar la toma de decisiones.
+Este Proyecto Final de Carrera presenta el diseño, la implementación y la
+evaluación de una plataforma para el área metropolitana de Asunción,
+orientada a las autoridades del Viceministerio de Transporte,
+que integra ubicaciones del sistema de posicionamiento global
+(GPS, \textit{Global Positioning System}), validaciones de pasajes e
+información de la especificación general de transporte
+(GTFS, \textit{General Transit Feed Specification}),
+en su modalidad de oferta planificada, GTFS \textit{Schedule},
+para ofrecer consultas históricas y seguimiento operativo con baja latencia.
+
+La solución utiliza Kafka para la ingesta de eventos, Spark para su procesamiento,
+ClickHouse para el almacenamiento analítico, Airflow para la orquestación y
+Grafana para la visualización y observabilidad. El GTFS \textit{Schedule}
+se genera como un archivo comprimido en formato ZIP y se publica mediante
+una interfaz de programación de aplicaciones
+(API, \textit{Application Programming Interface}) que sigue el estilo
+de transferencia de estado representacional
+(REST, \textit{Representational State Transfer}). La evaluación emplea
+geometrías y paradas de fuentes municipales, junto con posiciones GPS,
+validaciones y horarios simulados, en un despliegue de contenedores
+sobre un único equipo físico.
+
+En la ejecución de mayor carga se confirmaron
+aproximadamente 2.000 eventos por segundo, con medianas de latencia inferiores a
+500 milisegundos en los flujos GPS y de validaciones. Con dos réplicas de
+ClickHouse activas, el percentil 99 alcanzó 3,882 segundos para GPS y
+4,052 segundos para validaciones. Las pruebas de tolerancia a fallos mostraron continuidad ante
+la caída del escritor ClickHouse y recuperación de ejecutores Spark.
+Los resultados respaldan la viabilidad técnica del prototipo bajo
+las condiciones ensayadas.
+
+\keywords{%
+transporte público; GTFS \textit{Schedule}; GPS; procesamiento de flujos;
+baja latencia; analítica de datos; observabilidad.}
+\endgroup
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{headings}
+\markboth{\the\authorrunning}{\the\titlerunning}
+% LNCS inicia el contador de capítulo en la portada convencional.
+\setcounter{chapter}{1}
+\formatearcapitulos
+% ---------------------------------------------------------------------------------------------------------------
+% Introducción
+% ---------------------------------------------------------------------------------------------------------------
+\section{Introducción}
+El transporte público urbano es esencial para la movilidad de la población y el acceso equitativo a la educación, la salud y el empleo~\cite{litman_accessibility}. En Asunción y su área metropolitana (AMA), su gestión enfrenta problemas de puntualidad, frecuencia, cobertura territorial y adecuación a la demanda~\cite{ine_movilidad_ama}. Estas dificultades se reflejan en el descontento ciudadano y en las valoraciones del servicio como \enquote{malo} o \enquote{muy malo}~\cite{ciis_que_quiere_asuncion}.
+El crecimiento demográfico del AMA (un incremento del 180\,\% en 40 años) agrava esta situación: en un día hábil típico se registran alrededor de 8 millones de viajes, de los cuales menos del 7\,\% se realizan en transporte público, mientras que el 78\,\% corresponde al automóvil o la motocicleta. Este volumen sobrecarga una red vial no diseñada para la flota actual y provoca congestión, tiempos de viaje más largos y mayores niveles de contaminación \cite{worldbank_vmt_gtfs}.
+
+En los últimos años se impulsaron varias iniciativas para mejorar el servicio de transporte público.
+
+Una de ellas es la implementación del \textbf{Sistema Nacional de Billetaje Electrónico (SNBE)}, iniciado con la \textbf{Ley N.º~5230/2014} \enquote{Que establece el cobro electrónico del pasaje de transporte público}, la cual designa al Viceministerio de Transporte (VMT) como autoridad de aplicación y lo obliga a contar con una Central de Control y Monitoreo (CCM) \textbf{en tiempo real}. El Decreto \textbf{N.º~6912/2017} reglamentó la ley, estableciendo el SNBE conformado por la CCM y los Sistemas Interoperables de Billetaje Electrónico de cada Empresa Prestadora del Servicio (EPS).
+EPAS S.A. (marca \textit{Jaha}) y TDP S.A. (marca \textit{MÁS Tarjeta}) implementaron el sistema en 2019. El pago fue inicialmente mixto (efectivo o tarjeta) hasta febrero de 2021, cuando la modalidad electrónica pasó a ser la única. Entre octubre de 2019 y mayo de 2022 se registraron más de 152 millones de viajes abonados y más de 30 millones de recargas \cite{tedic_snbe}.
+La Ley N.º~5230/2014 ya establecía la obtención de datos sobre recorridos, vehículos y pasajeros e información estadística para la planificación del transporte~\cite{ley_5230_cobro_electronico_pasaje}.
+
+Las empresas operadoras se encargan de instalar equipos del sistema de posicionamiento global (\textbf{GPS}, \textit{Global Positioning System}) en las unidades para registrar su ubicación.
+
+Posteriormente, en 2024, se emitió la \textbf{Resolución N.º~65/2024}, \enquote{Por la cual se establece la obligatoriedad de la transmisión de datos operativos por parte de las empresas operadoras de transporte público de pasajeros del área metropolitana de Asunción}. Esta resolución exige a las empresas operadoras transmitir información operativa al Viceministerio de Transporte cada 10 segundos mediante un intermediario de mensajes (\textit{message broker}), habilitado en su Central de Control y Monitoreo. El intermediario recibe y distribuye eventos entre productores y consumidores. Para el envío, la información se \textit{serializa} en formato binario mediante \textit{Protocol Buffers} (Protobuf), siguiendo el esquema del cuadro~\ref{tab:especificacion_mensaje}~\cite{vmt_resolucion_65_2024}.
+Para facilitar la transición, el equipo técnico del Viceministerio organizó una serie de seminarios en línea (\textit{webinars}) dirigidos a las empresas de transporte \cite{vmt_implementan_sistema_de_datos}.
+
+Desde finales de 2023, en el marco de una colaboración entre el Banco Mundial, la firma Ualabee y el Viceministerio de Transporte, comenzó la
+\textbf{adopción de la especificación general de transporte} (GTFS, \textit{General Transit Feed Specification}), que dio lugar al primer conjunto de datos de este tipo para Asunción y su área metropolitana \cite{worldbank_vmt_gtfs, vmt_se_inicia_fase_piloto_de_itinerarios}. El objetivo fue integrar información sobre rutas, horarios y paradas a Google Maps, permitiendo a los usuarios planificar sus viajes de manera más eficiente \cite{vmt_se_inicia_fase_piloto_de_itinerarios}. A inicios de 2025 se lanzó la fase piloto, actualmente disponible en Google Maps con información de rutas, paradas, tiempos de espera y conexiones entre puntos \cite{worldbank_vmt_gtfs, vmt_se_inicia_fase_piloto_de_itinerarios}. Tras dicha adopción, el Viceministerio de Transporte tiene la responsabilidad del mantenimiento del conjunto de datos GTFS \textit{Schedule}, modalidad que describe la oferta planificada de rutas, paradas y horarios.
+
+\section{Justificación y objetivos}
+\label{sec:objetivos}
+Las iniciativas de las autoridades aportan datos GPS, validaciones georreferenciadas e indicadores para el monitoreo del transporte~\cite{vmt_resolucion_65_2024,gvmt_resolucion_120_2025}. El PFC aborda la necesidad de una plataforma que integre esa información con GTFS y reúna procesamiento escalable, consulta histórica y observabilidad de los servicios. Esta integración busca facilitar la evaluación del desempeño y la toma de decisiones basadas en datos. La arquitectura también debe permitir incorporar modelos de aprendizaje automático (ML) sobre los datos y flujos disponibles; su desarrollo y evaluación quedan como extensión futura.
+
+El objetivo principal de este Proyecto Final de Carrera (PFC) es desarrollar una plataforma escalable de monitoreo y analítica en tiempo real\footnote{Técnicamente, un sistema en \enquote{tiempo real} debe garantizar respuestas dentro de límites temporales predefinidos (\textit{deadlines}). Se distingue entre sistemas de tiempo real estricto (\textit{hard real-time}), donde el incumplimiento de los plazos implica fallos críticos, y sistemas de tiempo real suave (\textit{soft real-time}), donde las demoras pueden ser toleradas en cierta medida. En el ámbito de la ingeniería de datos, el término suele utilizarse de manera más flexible para describir escenarios de baja latencia, comúnmente llamados \textit{near real-time} o \textit{nearline} \cite{designing_data_intensive_applications}.} para el transporte público, que integre datos GPS y del estándar GTFS y permita visualizar y analizar el estado operativo de las unidades en circulación.
+Los objetivos específicos son:
+\begin{itemize}
+    \item Analizar el estado actual del monitoreo del transporte público en Paraguay mediante la revisión de experiencias internacionales como referente comparativo.
+    \item Desarrollar una infraestructura de datos escalable basada en un intermediario de mensajes, un marco de herramientas de procesamiento (\textit{framework}) y una capa de persistencia que toma como entrada la ubicación GPS de cada unidad y el estándar GTFS.
+    \item Desarrollar un módulo de visualización interactiva y analítica en tiempo real.
+    \item Validar la plataforma mediante simulaciones controladas evaluando el rendimiento, la latencia y la tolerancia a fallos.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------------------------------
+% Marco teórico
+% ---------------------------------------------------------------------------------------------------------------
+\section{Marco teórico}
+
+El monitoreo del transporte combina información sobre la ubicación de los
+vehículos, la oferta planificada y los eventos de operación. Su integración
+requiere conceptos de sistemas inteligentes de transporte, posicionamiento
+satelital, estándares de intercambio e ingeniería de datos, que sustentan el
+diseño de la plataforma.
+
+\subsection{Sistemas inteligentes de transporte (ITS)}
+Los sistemas inteligentes de transporte (ITS, \textit{Intelligent Transportation Systems}) integran tecnologías para optimizar el desplazamiento de personas y mercancías. Combinan internet de las cosas (IoT, \textit{Internet of Things}), inteligencia artificial (IA), análisis de datos masivos (\textit{Big Data}) y análisis de datos en tiempo real. Buscan coordinar dinámicamente el flujo vehicular y la infraestructura para maximizar la seguridad y la sostenibilidad.
+
+Los ITS utilizan dos categorías de sensores. Los \textbf{sensores de infraestructura} se integran en carreteras y/o semáforos e incluyen bucles inductivos, cámaras infrarrojas y sistemas de reconocimiento de imágenes para el control adaptativo de señales. Los \textbf{sensores de diagnóstico a bordo}, como el GPS y las etiquetas de identificación por radiofrecuencia (RFID, \textit{Radio Frequency Identification}), se instalan en los vehículos. Recopilan datos de rendimiento, ubicación y comportamiento del conductor, necesarios para el seguimiento de flotas y el mantenimiento predictivo.
+
+El Centro de Gestión de Tráfico procesa la información mediante cuatro etapas: \textbf{Recopilación} de datos dinámicos desde la infraestructura y los vehículos; \textbf{Transmisión} instantánea mediante redes móviles de quinta generación (5G) y procesamiento cercano a la fuente de datos (\textit{Edge Computing}) para la comunicación vehículo-infraestructura (V2I, \textit{Vehicle-to-Infrastructure}); \textbf{Análisis} mediante algoritmos, IA y visión artificial; e \textbf{Información para la toma de decisiones} dirigida a conductores, usuarios y planificadores urbanos \cite{iso_its}.
+
+\subsection{\textit{Global Navigation Satellite System} (GNSS)}
+Los sistemas globales de navegación por satélite (GNSS, \textit{Global Navigation Satellite System}) utilizan redes de satélites que transmiten información de posición y tiempo a los receptores en la Tierra. El posicionamiento se basa en la trilateración: los receptores determinan su ubicación a partir de las distancias a cuatro o más satélites de la red.
+% \footnote{La precisión del posicionamiento no depende únicamente de la visibilidad satelital. Existen factores exógenos que degradan la calidad de los datos, tales como la Dilución de la Precisión (DOP) (causada por la configuración geométrica de los satélites), la refracción atmosférica (ionosférica y troposférica), el efecto multitrayecto (rebote de señales en estructuras urbanas) y los errores de efemérides (incertidumbre en la posición exacta del satélite). \cite{hofmann_gnss_2008}}
+Los satélites están equipados con relojes atómicos que proporcionan información temporal de alta precisión.
+El GNSS más conocido es el \textit{Global Positioning System} (GPS), desarrollado por el Gobierno de los Estados Unidos de América. También operan a escala global el sistema ruso GLONASS, Beidou (China) y Galileo (Europa)~\cite{hofmann_gnss_2008}.
+
+\subsection{\textit{General Transit Feed Specification} (GTFS)}
+La especificación general de transporte (GTFS, \textit{General Transit Feed Specification}) es un estándar abierto desarrollado por \textit{Google} para distribuir información sobre los sistemas de transporte. Permite a las agencias de transporte público publicar datos que distintas aplicaciones de \textit{software}, o programas informáticos, pueden utilizar.
+La especificación consta de dos partes principales: GTFS \textit{Schedule} o GTFS-ST (estático) y GTFS \textit{Realtime} o GTFS-RT (dinámico).
+
+\textbf{GTFS \textit{Schedule}}
+Define un formato común para información estática sobre transporte público. Se compone de una colección de archivos de texto (.txt) con valores separados por comas (CSV, \textit{Comma-Separated Values}), contenidos en un único archivo comprimido en formato ZIP. Entre sus archivos principales se encuentran los siguientes; su obligatoriedad depende de las características del servicio y de las condiciones establecidas por la especificación \cite{gtfs_schedule_reference}:
+\begin{itemize}
+    \item \path{agency.txt}: Agencias de transporte que prestan servicio.
+    \item \path{routes.txt}: Rutas de transporte. Una ruta es un grupo de viajes que se muestran a los pasajeros como un único servicio.
+    \item \path{trips.txt}: Viajes para cada ruta. Un viaje es una secuencia de dos o más paradas que ocurren durante un período de tiempo específico.
+    \item \path{stops.txt}: Paradas donde los vehículos recogen o dejan a los pasajeros.
+    \item \path{stop_times.txt}: Horas de llegada y salida de un vehículo en las paradas de cada viaje.
+    \item \path{calendar.txt}: Fechas de servicio especificadas mediante un cronograma semanal con fechas de inicio y finalización.
+    \item \path{calendar_dates.txt}: Excepciones para los servicios definidos en \path{calendar.txt}.
+\end{itemize}
+
+No se exige incluir simultáneamente \path{calendar.txt} y \path{calendar_dates.txt}: cuando se omite el primero, el segundo debe enumerar todas las fechas de servicio. Si se utiliza un calendario semanal, \path{calendar_dates.txt} permite declarar sus excepciones \cite{gtfs_schedule_reference}.
+
+Otros archivos amplían el estándar, con requisitos propios según la funcionalidad utilizada, y abarcan áreas como información del conjunto de datos distribuido como una unidad (\textit{feed}) y sus metadatos (\path{feed_info.txt}, \path{translations.txt}); gestión de tarifas (\path{fare_attributes.txt}, \path{fare_rules.txt}); geometría y recorridos (\path{shapes.txt}, \path{frequencies.txt}); accesibilidad e infraestructura de estaciones (\path{pathways.txt}, \path{levels.txt}, \path{transfers.txt}); y servicios bajo demanda (\path{locations.geojson}, \path{booking_rules.txt}).
+
+La figura~\ref{fig:gtfs-empaquetado} resume cómo se agrupan los archivos de un
+\textit{feed} GTFS \textit{Schedule} en un ZIP para su publicación en una URL estable.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figuras/gtfs/create-001.png}
+    \caption[Empaquetado y publicación de GTFS Schedule]{Empaquetado y publicación de un conjunto GTFS \textit{Schedule}.
+    Fuente: GTFS.org~\cite{gtfs_create_feed}; iconos de Freepik (Flaticon).}
+    \label{fig:gtfs-empaquetado}
+\end{figure}
+\FloatBarrier
+
+\textbf{GTFS \textit{Realtime}}
+GTFS \textit{Realtime} complementa el conjunto GTFS \textit{Schedule}. Permite a las agencias de transporte público proporcionar actualizaciones sobre horarios de llegada y salida, alertas de servicio y posiciones de vehículos.
+La especificación admite los siguientes tipos de información:
+\begin{itemize}
+    \item \textbf{Actualizaciones de viaje}: retrasos, cancelaciones, cambios de ruta.
+    \item \textbf{Alertas de servicio}: traslado de una parada, eventos imprevistos que afectan a una estación, ruta o a toda la red.
+    \item \textbf{Posiciones de vehículos}: información sobre los vehículos, incluida la ubicación y el nivel de congestión.
+\end{itemize}
+
+Un \textit{feed} GTFS-RT consiste en un archivo binario servido a través del protocolo de transferencia de hipertexto (HTTP, \textit{Hypertext Transfer Protocol}) y actualizado con frecuencia; cualquier tipo de servidor de la \textit{web} (sistema de recursos accesibles por Internet) puede alojar y servir el archivo. El formato de intercambio de datos se basa en \textit{Protocol Buffers}, un mecanismo desarrollado por \textit{Google} independiente del lenguaje y de la plataforma, tipado y eficiente para serializar datos estructurados \cite{gtfs_org, protobuf_dev}.
+
+\FloatBarrier
+% \subsection{Marco legal y regulatorio}
+% \label{sec:marco_legal}
+% \input{marco-legal.tex}
+
+En el contrato de ubicaciones GPS del cuadro~\ref{tab:especificacion_mensaje}, WGS~84 (\textit{World Geodetic System 1984}) identifica el sistema geodésico de referencia y UTC corresponde al tiempo universal coordinado (\textit{Coordinated Universal Time}). Los tipos \texttt{int32}, \texttt{string}, \texttt{enum}, \texttt{double} y \texttt{Timestamp} representan, respectivamente, enteros de 32 bits, cadenas de caracteres, valores enumerados, números de doble precisión y marcas temporales.
+
+\begin{table}[h!]
+\centering
+\caption{Campos del mensaje de ubicación GPS del anexo técnico de la Resolución GVMT N.º~65/2024~\cite{vmt_resolucion_65_2024}.}
+\label{tab:especificacion_mensaje}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} l l X c @{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo de dato} & \textbf{Descripción} & \textbf{Opcional} \\ \midrule
+\texttt{identidad} & \texttt{int32} & Identificador de la entidad emisora. & No \\
+\texttt{agency\_id} & \texttt{string} & Identificador de la empresa operadora de transporte. & No \\
+\texttt{mean\_id} & \texttt{string} & Identificador del vehículo que cubre la ruta. & No \\
+\texttt{route\_id} & \texttt{string} & Identificador de la ruta. & No \\
+\texttt{driver\_id} & \texttt{string} & Identificador del conductor. & Sí \\
+\texttt{type} & \texttt{enum} & Estado del servicio, de tipo \texttt{OperationType}: INICIADO, FINALIZADO, OPERANDO o SUSPENDIDO. & No \\
+\texttt{accuracy} & \texttt{int32} & Precisión en metros del GPS del dispositivo. & No \\
+\texttt{latitude} & \texttt{double} & Latitud de la coordenada del GPS (WGS 84). & No \\
+\texttt{longitude} & \texttt{double} & Longitud de la coordenada del GPS (WGS 84). & No \\
+\texttt{altitude} & \texttt{double} & Altitud en metros dada por el GPS. & Sí \\
+\texttt{bearing} & \texttt{double} & Ángulo de movimiento del vehículo en grados. & Sí \\
+\texttt{speed} & \texttt{double} & Velocidad del vehículo en km/h. & Sí \\
+\texttt{datetime} & \texttt{Timestamp} & Fecha y hora UTC del envío del mensaje. & No \\ \bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsection{Ingeniería de datos}
+La ingeniería de datos comprende el desarrollo, la implementación y el mantenimiento de sistemas y procesos que recolectan datos brutos y los transforman en información consistente y de alta calidad para su uso posterior en análisis y/o aprendizaje automático \cite{fundamentas_of_data_engineering}.
+Existen dos paradigmas principales para el procesamiento de la información.
+
+\textbf{Procesamiento por lotes} (\textit{batch}): procesa conjuntos de datos acotados (\textit{bounded}), es decir, con un principio y un fin definidos.
+
+\textbf{Procesamiento en flujo} (\textit{streaming}): procesa datos que llegan de manera continua y que se consideran no acotados (\textit{unbounded}).
+
+% Cuando hablamos de procesamiento de la información nos referimos a construir un \textit{\textbf{data pipeline}} (o canalización de datos) el cual es un conjunto estructurado de procesos y componentes que permiten la recolección, validación, transformación y almacenamiento datos desde una o varias fuentes hasta un destino final.
+
+\textbf{\textit{Message broker}}
+(intermediario de mensajes) es un componente de \textit{software} que facilita el intercambio de información entre sistemas. Actúa entre el productor, que envía los mensajes, y el consumidor, que los recibe. Ambos pueden utilizar lenguajes o plataformas diferentes y comunicarse sin conocerse directamente~\cite{ibm_message_brokers}. Existen dos patrones básicos de distribución de mensajes.
+\textbf{Mensajería punto a punto}: cada mensaje en la cola se envía a un único destinatario y se consume solo una vez. Existe una relación de uno a uno entre el productor y el consumidor.
+\textbf{Mensajería de publicación/suscripción}: el productor publica mensajes en un tópico y varios consumidores se suscriben a él. Los mensajes se distribuyen a las aplicaciones suscritas. Es un modelo de difusión con una relación de uno a muchos entre productor y consumidores.
+
+\textbf{\textit{Processing framework}}
+(marco de procesamiento) reúne herramientas, bibliotecas y componentes de \textit{software} que proporcionan una base estandarizada para diseñar y ejecutar tareas de procesamiento de datos. El \textit{framework} abstrae la distribución, la paralelización, la tolerancia a fallos y la gestión de recursos.
+
+\textbf{Almacenamiento de datos}
+permite conservar, organizar y consultar grandes volúmenes de información \cite{designing_data_intensive_applications}. Según la estructura de los datos y el caso de uso, se distinguen tres enfoques principales.
+\textbf{\textit{Data Warehouse}}: sistema centralizado optimizado para procesamiento analítico en línea (OLAP, \textit{Online Analytical Processing}) sobre datos estructurados, organizados mediante un esquema definido antes de la escritura (\textit{Schema-on-Write}).
+\textbf{\textit{Data Lake}}: repositorio que almacena datos en su formato natural (estructurados, semiestructurados o no estructurados) bajo un esquema en la lectura (\textit{Schema-on-Read}), permitiendo una ingesta de alta velocidad y bajo costo aunque requiere una gobernanza estricta para evitar el fenómeno conocido como \textit{data swamp}, es decir, un repositorio desorganizado cuyos datos resultan difíciles de localizar, interpretar o utilizar.
+\textbf{\textit{Data Lakehouse}}: arquitectura híbrida que combina la flexibilidad del \textit{Data Lake} con el rendimiento de consultas del \textit{Data Warehouse}, implementando una capa de metadatos sobre el almacenamiento de objetos para que tanto modelos de aprendizaje automático como herramientas de inteligencia de negocios operen sobre una única fuente de datos, aunque añade una complejidad significativa a su administración.
+
+\textbf{Orquestador}
+es un sistema encargado de coordinar múltiples trabajos de procesamiento de datos para que se ejecuten de la manera más rápida y eficiente posible, siguiendo una cadencia programada o reaccionando a eventos.
+Un orquestador amplía las funciones de un programador de tareas (\textit{scheduler}) al incorporar metadatos sobre sus dependencias, generalmente expresadas mediante un grafo dirigido acíclico (DAG, \textit{Directed Acyclic Graph}). También supervisa el estado de los trabajos, ejecuta acciones automáticas en respuesta a eventos y conserva un historial de ejecuciones~\cite{fundamentas_of_data_engineering}.
+
+\textbf{Contenedor}
+es una unidad de \textit{software} que empaqueta un espacio de usuario aislado, incluyendo su propio sistema de archivos y procesos, para permitir que las aplicaciones funcionen de manera consistente en diferentes entornos \cite{fundamentas_of_data_engineering}.
+
+\textbf{Observabilidad}
+es la práctica que permite comprender el estado interno de un sistema a partir de sus señales, como métricas y registros de eventos (\textit{logs}). Facilita la detección, el diagnóstico y la resolución de fallos, así como la identificación de señales que permitan anticiparlos~\cite{fundamentas_of_data_engineering}.
+Las \textbf{métricas} cuantifican el comportamiento y el rendimiento de un sistema a lo largo del tiempo.
+Los \textbf{\textit{logs}} (archivos de bitácora) son registros estructurados o no estructurados de eventos ocurridos en un sistema. Cada registro corresponde a un momento determinado y forma parte del historial de ejecución.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Estado del arte
+% ---------------------------------------------------------------------------------------------------------------
+\section{Contexto y trabajos relacionados}
+\label{sec:contexto}
+Este apartado presenta el estado del monitoreo del transporte público en Paraguay, experiencias de gestión y control en otros países de Sudamérica y trabajos académicos relacionados.
+
+\subsection{Paraguay}
+El Viceministerio de Transporte recibe de las empresas operadoras las ubicaciones GPS de los buses que circulan en Asunción y su área metropolitana. Para ello utiliza un intermediario de mensajes de desarrollo propio y mantiene actualizado el conjunto de datos GTFS \textit{Schedule}. Entre las iniciativas de modernización del transporte público se encuentran las siguientes.
+
+La \textbf{Iniciativa Red BÚHO}, servicio de transporte nocturno impulsado en febrero de 2025, acumula más de 135 mil validaciones en su primer año. Opera entre las 22:00 y las 03:30 con rutas que conectan Asunción con San Lorenzo, Limpio, Ñemby y Luque, con salidas cada 40 minutos y paradas obligatorias y a demanda. El servicio se monitorea mediante geolocalización, cámaras a bordo y control de indicadores de puntualidad, cumplimiento de recorrido y calidad de atención al usuario \cite{mopc_buho_inicio_operaciones,mopc_red_buho_licitacion,mopc_red_buho_validaciones}.
+
+La \textbf{Ley de reforma del transporte público}, promulgada en enero de 2026, establece una reforma integral de la planificación, organización, control y fiscalización del servicio, declarando por primera vez al transporte público como \textbf{servicio imprescindible}. Habilita la creación de \textbf{nuevas áreas metropolitanas} en distintas regiones del país y establece que cada unidad contará con un plan único de servicio donde se definirán rutas, frecuencias, flota y estándares operativos \cite{reforma_transporte}.
+
+La \textbf{incorporación de 30 buses eléctricos}, con apoyo del Gobierno de Taiwán y coordinación del VMT, comenzó el 22 de diciembre de 2025. Las unidades operan de 05:00 a 23:00 desde las Oficinas de Gobierno en Asunción, con intervalos de 23 minutos hasta las 16:00 y de 40 minutos hasta el cierre, y cuentan con paradas fijas y señalizadas~\cite{mopc_buses_electricos_rumbo, mopc_buses_electricos_30_unidades, mopc_buses_electricos_paradas}.
+
+La \textbf{Resolución GVMT N.º~120/2025} establece nuevos indicadores de desempeño, niveles de servicio y parámetros de evaluación del rendimiento, incorporando herramientas basadas en GPS, análisis de datos y validaciones georreferenciadas para un monitoreo más preciso en tiempo real. Estas herramientas fueron desarrolladas por profesionales del propio Viceministerio y su implementación es gradual \cite{gvmt_resolucion_120_2025}.
+
+\subsection{Contexto regional}
+Muchos países cuentan con sistemas propios de monitoreo y control del transporte público mediante GPS y plataformas de análisis en tiempo real. El acceso a detalles de su diseño e implementación es limitado: las empresas privadas o los acuerdos gubernamentales bajo los que se desarrollan no publican su arquitectura por motivos comerciales o de seguridad. Para esta revisión se seleccionaron países según su relevancia regional, la similitud de sus sistemas de transporte urbano basados en autobuses y la disponibilidad de información.
+
+\textbf{Brasil}:
+Ciudades como São Paulo, Curitiba y Río de Janeiro controlan la operación del transporte público desde centros que utilizan fibra óptica, conjuntos de pantallas que forman una superficie de visualización (\textit{videowalls}), GPS y el estándar GTFS \cite{cor_rio, urbs_cco_curitiba, sptrans_site}. El \textbf{Centro de Control Operativo de Curitiba}, operativo desde 2012, garantiza la eficiencia y regularidad del transporte mediante GPS, GTFS, circuitos cerrados de televisión (CCTV, \textit{Closed-Circuit Television}), paneles de mensajería variable (VMS, \textit{Variable Message Signs}) y cámaras distribuidas en estaciones y terminales.
+El \textbf{Centro de Control Operativo de São Paulo} fiscaliza una de las flotas más grandes del mundo (7,1 millones de pasajeros diarios en 12.000 autobuses distribuidos en 1.300 líneas). Audita en tiempo real el kilometraje y los intervalos de frecuencia mediante GPS y GTFS-RT, y vincula la remuneración de los operadores al servicio verificado.
+El \textbf{Centro de Operaciones Río} coordina la movilidad urbana junto con otras 30 agencias públicas. Gestiona contingencias en tiempo real mediante un \textit{videowall} de alta resolución y analítica de datos, y asegura la transmisión de información operativa a usuarios y plataformas de datos abiertos.
+
+\textbf{Argentina}:
+En 2019, el Sistema Único de Boleto Electrónico (SUBE) incorporó un sistema de monitoreo de colectivos basado en los validadores a bordo, que emiten en tiempo real ubicaciones GPS y datos operativos. Esto permite verificar el cumplimiento de frecuencias, paradas y recorridos, redistribuir unidades ante interrupciones del tránsito y trasladar la información al usuario final a través de la aplicación de movilidad \textit{Como Llego} \cite{argentina_monitoreo_colectivos}. Por su parte, la provincia de Córdoba cuenta con un centro de control estratégico que monitorea la ubicación de los colectivos en tiempo real, actuando como núcleo de análisis de datos para optimizar rutas y asegurar la regularidad de frecuencias en los corredores principales \cite{observatorio_movilidad_cordoba}.
+
+\textbf{Uruguay}:
+El gobierno de Uruguay cuenta con el \textbf{Centro de Gestión de Movilidad (CGM)} de Montevideo, que aplica ITS en tiempo real para administrar y controlar el tránsito y el transporte mediante semáforos centralizados, cámaras CCTV y paneles de mensajería variable VMS \cite{imm_centro_gestion_movilidad}. Desde agosto de 2023 opera además el \textbf{Centro de Sistemas Inteligentes de Tránsito (CSIT)}, activo las 24 horas los 365 días del año. Monitorea semáforos, carteles de mensajería variable, equipos de gestión de velocidad, cámaras y conteo de tránsito en la red vial nacional \cite{mtop_csit_uruguay}. La Intendencia de Montevideo también ofrece una interfaz de programación de aplicaciones (API, \textit{Application Programming Interface}) pública con posiciones de buses en tiempo real, tiempos estimados, paradas y datos GTFS estático \cite{montevideo_api_transporte}.
+
+\textbf{Chile}:
+El monitoreo del transporte público se encuentra especialmente desarrollado en la Región Metropolitana de Santiago, donde el sistema Red Metropolitana de Movilidad, controlado por el Directorio de Transporte Público Metropolitano, da base a plataformas oficiales y académicas que permiten visualizar la localización de los buses en tiempo real \cite{inria_monitoreo_transantiago}.
+
+\textbf{Colombia}:
+El monitoreo del transporte público está liderado por el sistema TransMilenio en Bogotá, el cual cuenta con un Centro de Control Integrado que supervisa tanto el componente troncal como el zonal. La autoridad gestora utiliza una plataforma unificada para procesar datos GPS de más de 10.000 unidades, permitiendo la fiscalización del cumplimiento de rutas, frecuencias y la gestión de incidentes de seguridad en tiempo real \cite{bogota_centro_control_transmilenio}.
+
+% \subsection{Repositorios GTFS abiertos}
+% Existen repositorios abiertos que centralizan los \textit{feeds} correspondientes a los estándares GTFS \textit{Schedule}, GTFS \textit{Realtime} y GBFS, adoptados por operadores de transporte público en decenas de países. Estas plataformas permiten consultar, descargar, registrar, validar y mantener actualizados los conjuntos de datos, incorporando metadatos como el área geográfica de cobertura, la frecuencia de actualización y el tipo de servicio, promoviendo buenas prácticas en la publicación de información abierta y favoreciendo la interoperabilidad entre sistemas. Entre los más relevantes a nivel internacional se encuentran \textit{Mobility Database} y \textit{Transitland}, ampliamente utilizados en entornos académicos e institucionales como referencia para el análisis comparativo de la adopción de estándares abiertos, habilitando el desarrollo de soluciones de monitoreo, analítica y visualización en tiempo real \cite{transitland, mobilitydatabase}.
+
+\subsection{Trabajos académicos relacionados}
+Los trabajos revisados sobre sistemas inteligentes de transporte público se agrupan en tres líneas de investigación: \textbf{sistemas de seguimiento de vehículos en tiempo real}, \textbf{herramientas de analítica y visualización}, y \textbf{modelos de predicción basados en aprendizaje automático (ML, \textit{Machine Learning})}.
+
+En la primera línea, \textit{Real Time Web Based Bus Tracking System (2016)} presenta una implementación temprana en la que dispositivos GPS envían coordenadas periódicamente a un servidor central. Las coordenadas se almacenan en MySQL y se gestionan mediante un componente del lado del servidor (\textit{backend}) en C\# para mostrar la posición de los buses en un mapa en tiempo real \cite{real_time_bus_tracking}. Su arquitectura es poco escalable y carece de análisis histórico y control de cumplimiento de rutas. El estudio \textit{Smart Transit with GPS Based Real-Time Bus Tracking (2025)} propone una arquitectura más escalable con Apache Kafka, Redis y PostgreSQL con extensiones geoespaciales (PostGIS), un filtro de Kalman para mejorar la calidad del GPS y herramientas de visualización como Google Maps o Mapbox \cite{smart_transit_bus_tracking}. Sin embargo, el uso de una base de datos de procesamiento transaccional en línea (OLTP, \textit{Online Transaction Processing}) limita el rendimiento de los reportes analíticos sobre grandes volúmenes de datos. El trabajo no permite análisis histórico ni desarrollo de paneles analíticos.
+
+En la segunda línea, \textit{Visualizing Public Transit System Operation with GTFS Data: A Case Study of Calgary, Canada (2020)} propone PubtraVis, una plataforma interactiva que calcula y visualiza métricas como velocidad de operación, densidad de servicio, flujo de vehículos e intervalo entre vehículos consecutivos (\textit{headway}) mediante mapas y paneles analíticos basados en datos GTFS \cite{PubtraVis}, pero no incorpora datos GPS para el monitoreo en vivo ni permite generar reportes históricos. El \textit{framework} MOBANA (\textit{MObility ANAlyzer}, 2017) integra múltiples fuentes (GTFS-ST, GTFS-RT, posiciones GPS y publicaciones en redes sociales (Twitter)) mediante un modelo de publicación y suscripción (\textit{publish/subscribe}, abreviado \textit{pub/sub}) con Apache Storm y RocketMQ, para calcular indicadores de desempeño en tiempo real. Se evaluó en un piloto en Pavía, Italia \cite{MOBANA}. No obstante, muestra predicciones combinadas con datos estáticos en lugar de posiciones GPS directas, lo que limita la exactitud. Además, carece de herramientas de observabilidad para detectar fallos o cuellos de botella en la propia plataforma.
+
+En la tercera línea, \textit{Predictive Analysis of Public Transportation Delays Using Machine Learning Models on GTFS Data (2024)} evalúa cinco algoritmos de aprendizaje automático para la predicción de retrasos, encontrando que el modelo de máquinas de vectores de soporte (SVM, \textit{Support Vector Machines}) presenta el mejor desempeño según el error absoluto medio (MAE, \textit{Mean Absolute Error}) y la raíz del error cuadrático medio (RMSE, \textit{Root Mean Squared Error}) \cite{predictive_analyis_ml_gtfs_data}. El estudio \textit{General Transit Feed Specification Assisted Effective Traffic Congestion Prediction Using Decision Trees and Recurrent Neural Networks (2022)} utiliza GTFS para construir un conjunto de datos y abordar la predicción de congestión como problema de clasificación \cite{dataset_for_congestion_prediction}. El trabajo \textit{Unified Data Engineering for Smart Mobility} define un \textit{framework} de procesamiento en flujo con Apache Kafka y Apache Flink, unificando datos GTFS, detección de congestión vehicular mediante el modelo YOLO (\textit{You Only Look Once}, un detector de objetos) e índice de calidad del aire (AQI, \textit{Air Quality Index}), almacenados en PostGIS e InfluxDB, donde el modelo XGBoost supera a las redes de memoria a corto y largo plazo (LSTM, \textit{Long Short-Term Memory}) en métricas de MAE, RMSE y R cuadrado \cite{unified_de_for_smart_mobility}.
+
+Las redes neuronales recurrentes se identifican como RNN (\textit{Recurrent Neural Networks}). La comparación de enfoques considera sus arquitecturas y su relación con los objetivos del PFC. Las \textit{fortalezas} son conceptos y estrategias que pueden servir de referencia para la solución propuesta; las \textit{limitaciones} son aspectos que los trabajos no abordan.
+
+\begin{table}[ht]
+\centering
+\caption{Comparación de trabajos relacionados con el PFC.}
+\label{tab:comparativa-papers}
+\scriptsize % Tamaño de fuente reducido para que quepa el volumen de texto
+\begin{tabularx}{\textwidth}{@{} >{\RaggedRight\arraybackslash}p{2cm} >{\Centering\arraybackslash}p{1.2cm} >{\RaggedRight\arraybackslash}X >{\RaggedRight\arraybackslash}X >{\RaggedRight\arraybackslash}X @{}}
+\toprule
+\textbf{Enfoque} & \textbf{Refs.} & \textbf{Resumen} & \textbf{Limitaciones} & \textbf{Fortalezas} \\ \midrule
+
+\textbf{Seguimiento de vehículos} & \cite{real_time_bus_tracking, smart_transit_bus_tracking} & Sistemas de seguimiento en tiempo real centrados en ubicación y tiempos de arribo. & Orientados solo al pasajero. No permiten análisis histórico, métricas de desempeño ni control de cumplimiento de rutas. & Visualización de posiciones GPS en mapas interactivos, técnicas de filtrado de datos georreferenciados. \\ \addlinespace
+
+\textbf{Analítica y visualización} & \cite{PubtraVis, MOBANA} & Plataformas para visualizar el funcionamiento de sistemas de transporte mediante paneles analíticos y mapas interactivos basados en datos GTFS. & Ausencia de herramientas de observabilidad en arquitecturas complejas. & Integración de múltiples fuentes de datos y uso de paneles para la gestión operativa. \\ \addlinespace
+
+\textbf{Predicción con ML} & \cite{predictive_analyis_ml_gtfs_data, dataset_for_congestion_prediction, unified_de_for_smart_mobility} & Aplicación de modelos de aprendizaje automático (SVM, árboles de decisión y RNN) a datos GTFS-ST y GTFS-RT para predicción de variables como retrasos, congestión y AQI. & Se centra exclusivamente en la predicción. No suele incluir seguimiento en tiempo real ni herramientas de analítica operativa integral. & Construcción de conjuntos de datos estructurados basados en GTFS, uso de métricas avanzadas de evaluación de modelos \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los estudios revisados abordan componentes aislados y carecen, en general, de herramientas de observabilidad para supervisar las plataformas a largo plazo. Estas limitaciones motivan integrar seguimiento en tiempo real, procesamiento de datos, analítica operativa y monitoreo de la infraestructura. La arquitectura permite incorporar entrenamiento e inferencia de modelos de ML aprovechando los datos almacenados y los flujos de procesamiento; estas funciones quedan como extensión futura y no se implementaron ni evaluaron en este trabajo.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Diseño de la solución
+% ---------------------------------------------------------------------------------------------------------------
+\section{Diseño de la solución}
+\label{sec:diseno}
+En este capítulo se presentan los requisitos, la arquitectura y las decisiones de diseño que sustentan la solución. La plataforma integra ubicaciones GPS, validaciones de pasajes y GTFS \textit{Schedule} para consultar la operación del transporte y conservar su historial. El procesamiento es de baja latencia (\textit{near real-time}); no garantiza plazos de tiempo real estricto.
+
+\subsection{Requisitos y alcance}
+\label{sec:requisitos}
+La plataforma está dirigida al \textit{personal funcional}, entendido como las autoridades responsables del control y monitoreo de los servicios públicos de transporte, y al personal técnico que la administra. La solución debe permitir localizar vehículos, consultar trayectorias, identificar expediciones, analizar validaciones y supervisar los servicios que procesan esos datos.
+
+Por su orientación a organismos y autoridades de gestión pública, el PFC adopta como requisitos de diseño el uso de componentes principales de código abierto y la posibilidad de despliegue en infraestructura propia (\textit{on-premise}). Estos criterios buscan facilitar la revisión técnica y mantener el almacenamiento y procesamiento de la información bajo control institucional. La privacidad de los datos requiere, además, controles de acceso y medidas de protección acordes con su sensibilidad.
+
+El alcance comprende simulación, ingesta, procesamiento, almacenamiento, paneles y evaluación experimental. Se requiere trazabilidad de los eventos, conservación de los puntos de control y separación entre datos operativos y telemetría. La arquitectura admite nuevas fuentes y modos de transporte, pero la implementación y las pruebas se limitan a buses. No se incluyen la integración institucional en producción, la predicción de demanda ni la operación sobre varios equipos físicos.
+
+\input{requisitos-evaluacion.tex}
+
+\subsection{Arquitectura y flujos}
+\label{sec:arquitectura}
+La figura~\ref{fig:arquitectura} muestra los flujos implementados. El archivo GTFS se publica mediante una API de transferencia de estado representacional (REST, \textit{Representational State Transfer}), un estilo de acceso a recursos mediante operaciones de una interfaz. Kafka recibe GPS y validaciones; Spark los procesa y calcula expediciones; ClickHouse conserva los resultados y el GTFS; Grafana los consulta mediante paneles. Airflow ejecuta la carga \textit{batch} del GTFS y controla los trabajos de Spark. PostgreSQL almacena exclusivamente los metadatos de Airflow.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-flujos.tex}
+    \caption[Arquitectura general de la plataforma]{Arquitectura general por responsabilidades y tecnologías. Las flechas representan flujos lógicos de datos, control y telemetría. Los dos bloques de Grafana son vistas del mismo servicio para distintos usuarios.}
+    \label{fig:arquitectura}
+\end{figure}
+
+Se adopta un \textit{data warehouse} porque GPS, validaciones y GTFS se almacenan como datos estructurados y las consultas se centran en históricos y agregaciones. Un \textit{lakehouse} incorporaría la gestión de archivos y una capa de metadatos de tablas~\cite{armbrust_lakehouse_2021}; para el alcance actual se evita esa complejidad operativa adicional y se concentra la persistencia en un almacén analítico. Airflow reúne dependencias, registros, reintentos e historial de ejecución~\cite{apache_airflow_documentation}, mecanismos que habría que coordinar por separado con procesos únicamente agendados. El \textit{broker} mantiene el mecanismo de intercambio previsto por el VMT~\cite{vmt_resolucion_65_2024} y, mediante Kafka, desacopla productores y consumidores, admite distintos ritmos de emisión y procesamiento y permite releer eventos retenidos~\cite{apache_kafka_documentation}. El motor de procesamiento separa las transformaciones de la persistencia: Spark distribuye tareas entre ejecutores y permite dimensionar el cómputo por separado del almacenamiento en ClickHouse, con métricas y registros para supervisar la ejecución~\cite{apache_spark_documentation}.
+
+Spark y Grafana acceden a ClickHouse mediante HAProxy. Prometheus recopila métricas y Loki centraliza registros de los servicios; Grafana presenta ambos junto con los paneles de transporte. Docker Compose define los contenedores, redes y montajes persistentes. Los componentes se separan por responsabilidad, aunque en el prototipo comparten un equipo físico.
+
+Los diagramas de servicios detallan los procesos y conexiones del prototipo según los modelos de la documentación oficial citada. Todas las pruebas presentadas en el capítulo~\ref{sec:evaluacion}, tanto de rendimiento y latencia como de tolerancia a fallos, parten de la arquitectura descrita en este documento. En las de fallos se detiene y recupera un componente para observar la respuesta del conjunto.
+
+\input{arquitectura-servicios.tex}
+\FloatBarrier
+
+\subsection{Selección y justificación de tecnologías}
+La selección de tecnologías responde a las funciones que debe cubrir la
+plataforma: recibir eventos de forma continua, procesarlos, conservar su
+historial y facilitar su consulta. También considera la coordinación de los
+trabajos, la observabilidad y la posibilidad de reproducir el despliegue.
+
+\paragraph{Kafka.} Su registro persistente y las posiciones independientes de lectura dentro de las particiones (\textit{offsets}) permiten desacoplar productores y consumidores, conservar eventos pendientes y releerlos durante una recuperación~\cite{apache_kafka_documentation}. GPS y validaciones usan tópicos separados. No se incorpora Kafka Connect: productores y consumidores se conectan directamente al \textit{broker}.
+
+\paragraph{Spark.} Structured Streaming, el motor de procesamiento incremental de Spark, permite procesar pequeños lotes de eventos (\textit{microbatches}) con puntos de control y compartir transformaciones con procesos \textit{batch}~\cite{apache_spark_streaming_guide}. Se utiliza para normalizar eventos y actualizar expediciones. La elección responde al objetivo de baja latencia y a la integración \textit{batch}/\textit{streaming}; no implica procesamiento continuo evento a evento.
+
+\paragraph{Airflow.} Los DAG expresan dependencias, reintentos y estado de ejecución~\cite{apache_airflow_documentation}. Airflow administra la carga del GTFS y el ciclo de vida de los flujos de procesamiento (\textit{streams}). Los eventos individuales se procesan en Spark, sin crear una tarea de Airflow por mensaje.
+
+\paragraph{ClickHouse y PostgreSQL.} ClickHouse se utiliza por su almacenamiento columnar y consultas analíticas sobre históricos~\cite{clickhouse_introduction}. PostgreSQL mantiene los metadatos del orquestador. El GTFS se carga directamente en ClickHouse; no utiliza PostgreSQL como etapa intermedia.
+
+\paragraph{Grafana, Prometheus y Loki.} Grafana reúne mapas, indicadores y consultas técnicas; Prometheus y Loki suministran métricas y registros~\cite{grafana_documentation,prometheus_documentation}. Esto permite construir y modificar paneles sin desarrollar una interfaz \textit{web} específica.
+
+\paragraph{Docker Compose.} La configuración de servicios, redes y volúmenes se conserva como código para reproducir el despliegue y separar las responsabilidades de cada componente~\cite{docker_documentation}. Esta organización prepara una posterior adopción de herramientas de orquestación de contenedores, que requerirá adaptar el despliegue y su gestión operativa.
+
+\input{alternativas-tecnologicas.tex}
+
+\subsection{Contratos y modelo de datos}
+Los mensajes GPS y de validación del prototipo se serializan con \textit{Protocol Buffers}. El GPS contiene vehículo, agencia, ruta, conductor, estado operativo, coordenadas y fecha UTC, conforme al contrato descrito en el cuadro~\ref{tab:especificacion_mensaje}.
+
+Los memorándums N.º~10/2019 y CID N.º~536/2022 del VMT documentan las coordenadas de abordaje y el envío de transacciones de las EPS al CCM~\cite{vmt_snbe_memorandum_10_2019,vmt_snbe_memorandum_536_2022}.
+
+Estos documentos respaldan la viabilidad del envío de eventos de validación con información de la transacción y coordenadas de abordaje. Sobre esa base, y siguiendo el uso de Protobuf del mensaje GPS, en este PFC se definió el formato de once campos del cuadro~\ref{tab:mensaje_validacion}. La ubicación procede del evento de origen; \texttt{datetime} representa tanto el instante de validación como el de su ubicación.
+
+\begin{table}[htbp]
+\centering
+\caption{Campos del mensaje de validación de pasaje del prototipo}
+\label{tab:mensaje_validacion}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} l l X @{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\ \midrule
+\texttt{validation\_id} & \texttt{string} & Identificador único del evento, generado como UUID. \\
+\texttt{card\_id} & \texttt{string} & Identificador sintético de tarjeta. Para datos reales, se requiere un seudónimo generado por el emisor antes del envío. \\
+\texttt{card\_type} & \texttt{enum} & Tipo de tarjeta: \texttt{GENERAL}, \texttt{ESTUDIANTE} o \texttt{DISCAPACITADO}. \\
+\texttt{identidad} & \texttt{int32} & Emisor de la tarjeta: JAHA = 1 y MAS = 2, según la convención del simulador. \\
+\texttt{mean\_id} & \texttt{string} & Identificador del vehículo en el que ocurre la validación. \\
+\texttt{result} & \texttt{enum} & Resultado: aprobado, rechazo por fondos insuficientes o tarjeta bloqueada, error de lectura o trasbordo. \\
+\texttt{datetime} & \texttt{Timestamp} & Fecha y hora UTC de la validación y de su posición adjunta. \\
+\texttt{latitude} & \texttt{double} & Latitud de la validación, en grados (WGS~84). \\
+\texttt{longitude} & \texttt{double} & Longitud de la validación, en grados (WGS~84). \\
+\texttt{route\_id} & \texttt{string} & Identificador del itinerario en el GTFS; no es el número comercial de línea. \\
+\texttt{agency\_id} & \texttt{string} & Identificador de la empresa operadora en el GTFS, distinto del emisor de tarjeta. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+Para incorporar validaciones reales, el contrato de integración propuesto exige que el emisor enmascare el identificador de tarjeta antes de transmitirlo. Si se necesita relacionar validaciones de una misma tarjeta, \texttt{card\_id} debería contener un seudónimo estable y opaco, con la correspondencia al identificador real bajo custodia del proveedor. La seudonimización sustituye el identificador directo~\cite{nist_pseudonymization}; no permite afirmar por sí sola que las ubicaciones y los horarios sean anónimos. En este diseño, la transformación inicial corresponde al emisor y la plataforma recibe el identificador ya protegido.
+
+Si el proveedor no pudiera realizar esa transformación, una alternativa sería incorporar un adaptador de ingesta que sustituya el identificador por un \textit{token} antes de publicarlo en Kafka. El valor original debería quedar fuera de los mensajes persistidos y de los registros técnicos~\cite{owasp_logging_sensitive_data}. Aplicar la transformación únicamente en Spark o en Grafana dejaría el identificador original almacenado en Kafka. Esta alternativa requeriría implementación y validación adicionales: el prototipo actual utiliza identificadores de tarjetas sintéticas y no implementa ese adaptador.
+
+Cada evento conserva tópico, partición y \textit{offset} de Kafka para identificar su entrada y auditar la persistencia. La marca \texttt{feed\_version} relaciona los datos con la versión GTFS utilizada. Los tiempos se almacenan con precisión de milisegundos. El modelo distingue cuatro grupos:
+\begin{itemize}
+    \item \textbf{Referencia:} tablas GTFS versionadas de agencias, rutas, viajes, paradas, geometrías y calendarios.
+    \item \textbf{Hechos:} posiciones en \path{fact_vehicle_positions} y validaciones en \path{fact_fare_validations}.
+    \item \textbf{Expediciones:} resultados versionados en \texttt{service\_runs} y estado incremental por vehículo en \texttt{service\_run\_state}.
+    \item \textbf{Consulta:} vistas que seleccionan versiones vigentes, acotan periodos y relacionan hechos con datos GTFS para los paneles.
+\end{itemize}
+
+\input{modelo-transit.tex}
+
+\subsection{Estrategia de recuperación}
+Kafka dispone de tres nodos que actúan como \textit{brokers} y controladores KRaft, replicación de factor tres y un mínimo de dos réplicas sincronizadas para las escrituras con \texttt{acks=all}. Spark dispone de dos nodos de trabajo (\textit{workers}); el superviviente puede alojar los dos ejecutores configurados. Los puntos de control persistentes (\textit{checkpoints}) conservan el avance de cada consulta. Si se pierde Spark Connect, las consultas se interrumpen; una vez que el servidor vuelve a estar disponible, Airflow puede iniciarlas nuevamente con sus \textit{checkpoints} registrados.
+
+ClickHouse dispone de dos réplicas y Keeper. HAProxy dirige conexiones hacia un nodo disponible, mientras los clientes reintentan fallos transitorios. Los \textit{streams} confirman la escritura local y replican de forma asíncrona: una confirmación no acredita que la segunda copia ya esté actualizada. Los reintentos de una inserción conservan su bloque e identificador de deduplicación (\textit{token}); esta protección no cubre cualquier reejecución completa de una tarea o un \textit{microbatch}. No se garantiza ausencia de pérdida ante la destrucción del escritor antes de replicar, ni continuidad ante la pérdida de Keeper, HAProxy, el almacenamiento o el anfitrión.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Implementación de la solución
+% ---------------------------------------------------------------------------------------------------------------
+\section{Implementación de la solución}
+\label{sec:implementacion}
+
+Este capítulo detalla cómo se conectan los productores de datos simulados y la
+carga del GTFS con los procesos de ingesta, transformación y almacenamiento.
+También describe la coordinación de estos flujos desde Airflow y su consulta
+en Grafana, junto con las métricas y los registros de supervisión.
+
+El código fuente, la configuración de despliegue y la documentación del trabajo
+se conservan en el repositorio \url{https://github.com/AlainVega/pfc}.
+
+\subsection{Proceso de simulación}
+Las geometrías y paradas proceden de conjuntos publicados por la Municipalidad de Asunción, cuyo portal ofrece cartografía en formatos como KMZ, una versión comprimida de KML~\cite{dataset_itinerarios}. La implementación utiliza archivos GeoJSON, una representación de datos geográficos basada en JSON (\textit{JavaScript Object Notation}, notación de objetos de JavaScript). A partir de esas fuentes se construyen el GTFS y los recorridos utilizados por el productor de flota. Las posiciones, tarjetas, validaciones, calendarios y horarios son sintéticos; no representan mediciones de pasajeros ni cumplimiento real del servicio.
+
+El productor operativo distribuye la cantidad total de vehículos entre las 50 agencias y asigna rutas de forma determinista. Cada vehículo emite un GPS y una validación por intervalo, con ubicación, ruta y agencia coherentes. Los envíos se escalonan para evitar una ráfaga simultánea de toda la flota. La semilla, distribución, frecuencia e identificador de ejecución quedan registrados.
+
+Cada sentido del recorrido dura 360 segundos. Cambiar el intervalo modifica el muestreo; la duración permanece constante y se incluyen origen y llegada antes de comenzar el sentido siguiente. Si las cabeceras no coinciden, el simulador cambia de una a otra sin crear un trayecto adicional. Esta simplificación del generador no reconstruye velocidades reales.
+
+\subsection{Publicación y carga del GTFS}
+El generador obtiene agencias y rutas de los itinerarios, separa sentidos usando cabeceras revisadas y construye geometrías, paradas y viajes. Los horarios y frecuencias se completan con parámetros de simulación. El resultado se empaqueta como un ZIP GTFS \textit{Schedule}, se verifica y se publica mediante una API REST. Las verificaciones de estructura y referencias no convierten sus horarios en una oferta oficial.
+
+El DAG \texttt{gtfs\_schedule\_load} descarga el ZIP, calcula su huella y carga las tablas en ClickHouse con una versión identificable. Rechaza reutilizar una versión con contenido distinto y evita volver a insertar una carga idéntica. En la base replicada, la carga \textit{batch} exige confirmación en ambas copias antes de publicar el \textit{feed}. Los \textit{streams} deben estar detenidos para cambiar la versión; un estado de expedición ligado a otro \textit{feed} requiere migración explícita.
+
+\subsection{Ingesta en Kafka}
+El servicio \texttt{producer-flota} publica los eventos usando el vehículo como clave. Los tópicos son \path{ubicaciones_gps_protobuf} y \texttt{validaciones}. Habilita idempotencia del productor y confirmación de todas las réplicas en sincronía. Los acuses registran la identidad Kafka y el instante de confirmación de cada mensaje.
+
+Los consumidores leen los tópicos de forma independiente. El registro persistente permite acumular eventos durante una interrupción del procesamiento, dentro del periodo de retención. Los lanzadores impiden ejecutar productores simultáneos y verifican el GTFS activo antes de emitir.
+
+\subsection{Procesamiento de GPS, validaciones y expediciones}
+El procesamiento se organiza en tres consultas independientes de Structured
+Streaming. Dos normalizan y almacenan los eventos GPS y de validación; la
+tercera utiliza las posiciones GPS para actualizar las expediciones por
+vehículo. Cada consulta conserva su avance mediante un punto de control propio.
+
+\subsubsection{Ubicaciones GPS.}
+Spark deserializa Protobuf, normaliza columnas, conserva la identidad Kafka y añade la versión GTFS y la fecha de servicio. Una función invocada al procesar cada lote (\textit{callback}), \texttt{foreachBatch}, escribe el lote en ClickHouse mediante Arrow para preservar la precisión temporal. La consulta utiliza un disparador de ejecución periódica (\textit{trigger}) de 250~ms y un \textit{checkpoint} propio. Ese intervalo programa el procesamiento; no garantiza una latencia final de 250~ms.
+
+\subsubsection{Validaciones.}
+El procesamiento directo utiliza la ubicación, ruta y agencia presentes en el mensaje. Verifica sus campos y conserva el evento con contexto nulo cuando la ubicación o los identificadores están incompletos o fuera de los rangos admitidos. No consulta el flujo GPS ni mantiene estado de una combinación de registros (\textit{join}) entre \textit{streams}. Utiliza un \textit{trigger} de 250~ms y un \textit{checkpoint} independiente.
+
+\subsubsection{Expediciones.}
+\label{sec:detector_expediciones}
+\input{detector-expediciones.tex}
+
+\subsection{Almacenamiento y acceso}
+La base \texttt{transit} replica las definiciones de tablas y vistas; las tablas replicadas conservan los datos en ambos nodos. Las tablas con reemplazo mantienen versiones, y las vistas operativas seleccionan el estado lógico vigente. Contar filas físicas y contar entidades vigentes son comprobaciones distintas.
+
+Spark accede por HTTP a HAProxy y Grafana utiliza el protocolo nativo a través del mismo servicio. El intermediario de conexiones (\textit{proxy}) comprueba disponibilidad, no el grado de actualización de la réplica. Los clientes incorporan reintentos acotados para soportar la pérdida de una conexión; en las instrucciones de inserción \texttt{INSERT} se reutilizan el bloque serializado y su \textit{token}. Los datos y \textit{checkpoints} se conservan en almacenamiento persistente.
+
+\paragraph{Recomendación de almacenamiento.} Para el despliegue se recomienda utilizar una unidad de estado sólido (SSD, \textit{Solid-State Drive}) para los datos y \textit{checkpoints}. Un disco duro (HDD, \textit{Hard Disk Drive}) puede prolongar las esperas de entrada y salida, retrasar escrituras y acumular eventos pendientes. En las comprobaciones preliminares de almacenamiento se observaron mayores picos de demora con HDD; esta observación no atribuye a ese dispositivo todos los retrasos de la plataforma.
+
+\subsection{Retención y persistencia del histórico}
+\label{sec:retencion}
+La retención determina cuánto tiempo pueden conservarse los eventos y la telemetría; no debe confundirse con la frecuencia de emisión o muestreo. El cuadro~\ref{tab:retencion} resume la política base derivada de la configuración versionada. Los ajustes dinámicos de los tópicos Kafka pueden sustituir los valores del \textit{broker} y requieren una comprobación específica del clúster.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Retención base de eventos y telemetría. Los valores heredados no son límites fijados explícitamente por el proyecto.}
+    \label{tab:retencion}
+    \small
+    \begin{tabularx}{\textwidth}{@{}p{2cm}p{2.7cm}X@{}}
+        \toprule
+        \textbf{Servicio} & \textbf{Retención} & \textbf{Configuración y alcance} \\
+        \midrule
+        Kafka & 7 días (168 h) & El arranque no redefine la retención del \textit{broker}; aplica el valor predeterminado, salvo ajustes por tópico~\cite{apache_kafka_documentation}. \\ \addlinespace
+        Prometheus & 15 días & No se establecen límites de retención por tiempo ni tamaño; aplica el periodo predeterminado~\cite{prometheus_documentation}. \\ \addlinespace
+        Loki & 15 días (360 h) & Periodo explícito, con retención habilitada en el compactor y demora de dos horas para eliminar los bloques marcados~\cite{grafana_loki_documentation}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+En Kafka, los siete días equivalen a un tiempo de vida operativo (TTL, \textit{time to live}), pero la eliminación se aplica a segmentos del registro y no exactamente al cumplirse el plazo de cada mensaje. Consumir un evento no lo elimina. La conservación permite releer eventos tras una caída; una interrupción que exceda el histórico disponible puede impedir recuperar desde el \textit{checkpoint}. Las limpiezas manuales autorizadas durante las pruebas reducen esa ventana, aunque los datos ya escritos en ClickHouse se conserven.
+
+Prometheus recopila métricas cada cinco segundos y conserva por defecto hasta quince días de muestras; son dos parámetros distintos. En Loki se fija una retención de quince días para disponer de una ventana de diagnóstico equivalente. El compactor marca los bloques vencidos y su eliminación física es asíncrona, con una demora configurada de dos horas; no ocurre exactamente al cumplirse el plazo. El periodo de índice de 24 horas organiza el almacenamiento y no representa un TTL diario. Los cambios de retención no se consideran una limpieza retroactiva garantizada del histórico existente~\cite{grafana_loki_documentation}.
+
+La configuración de almacenamiento monta los datos de Kafka, \texttt{/prometheus} y \texttt{/tmp/loki} en directorios persistentes del disco virtual. El compactor conserva sus archivos de trabajo y las marcas de eliminación en \texttt{/tmp/loki/compactor}, dentro del mismo montaje. Por tanto, detener o recrear los contenedores conservando esos montajes no elimina el histórico por sí solo. La retención temporal y la persistencia frente a una recreación son propiedades diferentes.
+
+\subsection{Orquestación}
+Los DAG de inicio crean o recuperan las consultas de transporte y expediciones mediante Spark Connect. Guardan sesiones, configuración, \textit{checkpoints} y estado habilitado en Airflow. Los DAG de detención deshabilitan el perfil y cierran sus consultas sin eliminar los puntos de control.
+
+Un DAG de comprobación periódica de actividad (\textit{heartbeat}) revisa cada minuto los perfiles habilitados y relanza consultas ausentes. La recuperación depende también de la disponibilidad del servidor y del tiempo de inicialización; esa periodicidad no garantiza recuperar las consultas en un minuto. La simulación habitual y la evaluación utilizan los mismos productores, DAG y servicios Compose. El controlador experimental añade medición, auditoría e inyección de fallos.
+
+\subsection{Visualización y observabilidad}
+Los paneles de transporte presentan ubicaciones, trayectorias, rutas GTFS, expediciones y validaciones, con filtros por periodo, agencia y vehículo. Los paneles de plataforma reúnen disponibilidad, uso de la unidad central de procesamiento (CPU, \textit{Central Processing Unit}), memoria, métricas de Kafka, progreso de Spark, estado de ClickHouse y registros de errores.
+
+Los tableros de evaluación separan rendimiento, latencia y fallos. Incluyen tasas de emisión y procesamiento, eventos pendientes, percentiles y recursos por servicio y en total. Los paneles pueden editarse desde la interfaz de Grafana; sus definiciones se conservan en el repositorio.
+
+\input{interfaces-usuario.tex}
+
+% ---------------------------------------------------------------------------------------------------------------
+% Evaluación de la solución
+% ---------------------------------------------------------------------------------------------------------------
+\section{Evaluación de la solución}
+\label{sec:evaluacion}
+En este capítulo se describen las pruebas y sus métricas, se presentan los resultados de rendimiento, latencia y tolerancia a fallos, y se discuten sus limitaciones y el cumplimiento de los requisitos. Los resultados proceden de mediciones propias mediante simulaciones controladas e incluyen las incidencias registradas.
+
+\subsection{Entorno experimental}
+Los ensayos se ejecutaron en un equipo con procesador Ryzen 5~5600X y 32 gigabytes (GB) de memoria de acceso aleatorio (RAM, \textit{Random Access Memory}), usando Docker Desktop sobre el subsistema de Windows para Linux (WSL, \textit{Windows Subsystem for Linux}), versión 2. Los datos de Kafka y ClickHouse, junto con los \textit{checkpoints} de Spark, se ubicaron en SSD; Ubuntu y el repositorio permanecieron en HDD. El equipo se compartió con el sistema anfitrión: las mediciones no corresponden a \textit{hardware} dedicado, es decir, recursos físicos de uso exclusivo.
+
+Spark~4.1.1 configuró dos ejecutores de dos núcleos y 2 gibibytes (GiB) de memoria para objetos (\textit{heap}) cada uno, y un proceso coordinador (\textit{driver}) de 2~GiB; estos valores no incluyen toda la memoria de la máquina virtual de Java (JVM, \textit{Java Virtual Machine}) y Python. GB y GiB expresan capacidad en unidades decimales y binarias, respectivamente. Los \textit{triggers} fueron de 250~ms para GPS y validaciones directas, y de 1~s para expediciones. Durante las seis mediciones de rendimiento no se inyectaron fallos. Las pruebas de tolerancia se realizaron por separado; sus resultados se presentan en la sección~\ref{sec:resultados_fallos}.
+
+\subsection{Escenarios y procedimiento}
+Se cruzaron tres tamaños de flota (100, 500 y 1.000 vehículos) con dos intervalos (10 y 1~s). Cada vehículo emitió un GPS y una validación por intervalo. Las seis combinaciones distinguen el efecto de aumentar vehículos del de aumentar su frecuencia, incluyendo una carga intensiva de 2.000 eventos/s. Todas representaron las 50 agencias, sin reproducir su distribución comercial real.
+
+El intervalo de 10~s corresponde a la periodicidad exigida para los datos operativos por la Resolución N.º~65/2024~\cite{vmt_resolucion_65_2024}. El intervalo de 1~s se emplea como carga intensiva, diez veces más frecuente; no se presenta como una exigencia de esa norma. En ambos casos se usa la misma frecuencia para las validaciones simuladas, como decisión del ensayo.
+
+\begin{table}[htbp]
+\centering
+\caption{Carga prevista durante una hora de medición. Los eventos incluyen GPS y validaciones.}
+\label{tab:escenarios}
+\begin{tabular}{rrrr}
+\toprule
+Vehículos & Intervalo (s) & Eventos/s & Eventos por hora \\
+\midrule
+100 & 10 & 20 & 72.000 \\
+500 & 10 & 100 & 360.000 \\
+1.000 & 10 & 200 & 720.000 \\
+100 & 1 & 200 & 720.000 \\
+500 & 1 & 1.000 & 3.600.000 \\
+1.000 & 1 & 2.000 & 7.200.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada ensayo comprendió 120~s de calentamiento, 3.600~s medidos y drenaje posterior. El calentamiento excluye la inicialización inmediata, sin acreditar por sí solo un régimen estable. La hora de medición permite observar acumulación de pendientes y variación de recursos durante miles de ciclos; no demuestra estabilidad indefinida. En la ronda R1 del 14 de noviembre de 2026 se realizó una ejecución por condición, insuficiente para estimar la variabilidad entre ejecuciones o construir intervalos de confianza.
+
+Para fallos se utilizaron 500 vehículos cada segundo, 120~s de calentamiento y 600~s medidos. Se solicitó detener un componente en el segundo 300 de medición y arrancarlo en el 360, manteniendo el productor activo. Diez minutos permiten observar una línea base, el fallo y la recuperación; no estiman disponibilidad anual. Se registraron los tiempos efectivos: la parada controlada de Docker y el arranque pueden prolongar la interrupción prevista. Cada caso afectó únicamente a un \textit{broker} con liderazgo, al escritor ClickHouse, a un \textit{worker} ocupado o a Spark Connect.
+
+\subsection{Definición de métricas}
+\label{sec:metricas}
+La evaluación combina medidas de carga, tiempos de confirmación y consumo de
+recursos con comprobaciones de integridad y recuperación. Cada medida tiene un
+alcance distinto: sostener una tasa de procesamiento, conservar los eventos y
+continuar durante una caída son propiedades que se verifican por separado.
+
+\paragraph{Rendimiento e integridad.} Se comparan eventos solicitados, emitidos, confirmados por Kafka y persistidos, junto con sus tasas y pendientes. La auditoría cruza tópico, partición y \textit{offset} para detectar faltantes, inesperados y duplicados físicos. Las expediciones se contrastan campo por campo con el cálculo \textit{batch} usando la misma referencia temporal; así se evita comparar un recorrido abierto con otro cerrado posteriormente por inactividad.
+
+\paragraph{Latencia.} La medida principal es
+\[
+L_{\mathrm{confirmacion}} = t_{\mathrm{fin\ de\ escritura}} - t_{\mathrm{evento}}.
+\]
+En los ensayos, $t_{\mathrm{evento}}$ corresponde al campo \texttt{datetime}
+del mensaje, asignado en UTC por el productor al generar el evento, justo antes
+de serializarlo y enviarlo a Kafka. En GPS representa la emisión de la posición
+simulada; en validaciones, la generación de la transacción simulada. La medición
+incluye la serialización y el envío, y no comienza en el acuse de Kafka.
+
+Correlaciona cada evento con el fin exitoso del \textit{callback} que escribe su lote. La confirmación corresponde al nodo escritor; no exige que ambas réplicas ya permitan consultar el dato ni incluye el refresco de Grafana. Se conservan por separado \texttt{stored\_at} menos tiempo del evento y el acuse Kafka. \texttt{stored\_at} se asigna dentro de ClickHouse y no representa el fin del \textit{callback}. Tampoco \texttt{processed\_at} equivale al final del procesamiento: se genera durante la evaluación del \textit{microbatch}.
+
+Los percentiles p50, p95 y p99 son los valores que no supera, respectivamente, el 50, 95 y 99\,\% de los eventos medidos. Se calculan por evento, excluyendo el calentamiento, sin promediar percentiles de lotes. Se informa la cobertura de correlación y se conservan anomalías de reloj y huecos. Las métricas de eventos GPS y validaciones no se presentan como latencia de detección de expediciones.
+
+\paragraph{Recursos.} Se muestrean CPU y memoria de los contenedores aproximadamente cada 10~s, incluyendo productor y observabilidad. El total suma los servicios de la misma captura: 100\,\% de CPU equivale a un núcleo lógico ocupado y 200\,\%, a dos. La RAM es la reportada por Docker, no la memoria reservada. Se excluyen Windows y la sobrecarga externa de WSL/Docker. Los máximos son muestreados; una captura incompleta no se publica como total completo.
+
+\paragraph{Recuperación.} El drenaje es el tiempo desde el fin observado de la emisión hasta comprobar que no quedan pendientes en los flujos. La recuperación se identifica con la primera muestra válida posterior al arranque que encuentra las consultas activas y atraso cero. Se verifican por separado integridad y sincronización de réplicas. La continuidad exige que las consultas sigan procesando durante la caída; recuperar todos los datos después no basta para demostrarla.
+
+Para contrastar la meta I4 se mide el intervalo entre la finalización de la
+orden de arranque del contenedor y esa primera muestra válida. Se informa por
+separado la duración de la detención y del arranque: el límite de recuperación
+no incluye esos tiempos ni representa una medida continua de disponibilidad.
+
+\paragraph{Ensayo con caída de nodo.}
+La meta I5 comprende diez minutos de emisión con la detención y recuperación
+intermedia de un nodo. La ventana incluye la operación previa al fallo, la
+caída y el seguimiento posterior al arranque. Se solicita detener el nodo en
+el segundo 300 y arrancarlo en el 360; se registran los tiempos efectivos
+de ambas operaciones. La tasa media de confirmación durante el ensayo es
+\[
+Q_{\mathrm{ensayo}} =
+\frac{N_{\mathrm{confirmados}}}{600\ \mathrm{s}}.
+\]
+Se cuentan los GPS y validaciones distintos cuya escritura se confirma durante
+esa ventana completa, identificados por tópico, partición y \textit{offset};
+se excluyen el calentamiento y el drenaje posterior. La emisión objetivo es
+de 1.000 eventos/s, el 50\,\% de la carga nominal de I1, equivalente a
+500 vehículos que envían un GPS y una validación cada segundo: 600.000 eventos
+en diez minutos. Las tasas de entrada y confirmación por minuto, los pendientes
+y el progreso de las tres consultas permiten observar la respuesta durante
+la caída y la recuperación. Los pendientes son eventos confirmados por Kafka
+que todavía no tienen confirmación de escritura en ClickHouse. Se informan
+las latencias junto con su cobertura de correlación; la integridad se comprueba
+al cierre, después del drenaje, conforme a I3. I4 evalúa por separado el tiempo
+de recuperación.
+
+Esta comprobación se plantea por separado para un \textit{broker} Kafka, una
+réplica ClickHouse y un \textit{worker} Spark. Durante la caída, en Kafka quedan
+dos nodos activos; en los otros casos, uno. Spark Connect tiene un único \textit{driver}, por lo
+que su ensayo evalúa recuperación desde \textit{checkpoints}.
+
+\subsection{Resultados de rendimiento y latencia}
+\label{sec:resultados_carga}
+El cuadro~\ref{tab:latencias} presenta los seis escenarios de R1. Cada hora medida tiene correlación completa entre eventos y confirmaciones, sin latencias negativas. No se selecciona el mejor resultado entre intentos ni se promedian percentiles de distintas ejecuciones.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Latencia evento--confirmación de R1 en milisegundos, con dos réplicas de ClickHouse activas. Cada fila corresponde a una hora medida.}
+\label{tab:latencias}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{GPS} & \multicolumn{3}{c}{Validaciones} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Carga & p50 & p95 & p99 & p50 & p95 & p99 \\
+\midrule
+100/10 s & 452 & 1.021 & 1.998 & 493 & 1.065 & 2.053 \\
+500/10 s & 412 & 1.102 & 2.904 & 454 & 1.140 & 2.998 \\
+1.000/10 s & 403 & 805 & 1.689 & 442 & 857 & 1.805 \\
+100/1 s & 398 & 748 & 1.518 & 436 & 810 & 1.603 \\
+500/1 s & 404 & 1.011 & 2.396 & 445 & 1.091 & 2.490 \\
+1.000/1 s & 417 & 1.845 & 3.882 & 463 & 2.009 & 4.052 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En 1.000/1~s se confirmaron aproximadamente 2.000 eventos/s durante la emisión: 3.720.000 GPS y otras tantas validaciones, incluido el calentamiento. La hora medida contiene 3.600.000 eventos por flujo. No se encontraron faltantes ni duplicados y las 11.000 expediciones coincidieron con la referencia \textit{batch} al usar el mismo instante de cierre. Las dos réplicas presentaron los mismos conteos y huellas de datos al finalizar la sincronización. Las medianas fueron de 417~ms y 463~ms, mientras que los p99 alcanzaron 3.882~ms y 4.052~ms para GPS y validaciones, respectivamente. Esto acredita la carga ensayada y muestra una cola de latencia relevante; no identifica la capacidad máxima ni demuestra cumplimiento de un acuerdo de nivel de servicio (SLA, \textit{Service Level Agreement}).
+
+Los recursos totales de R1 se resumen en el cuadro~\ref{tab:recursos}. Los registros conservan además el desglose por servicio. No se extrapolan estos valores a otra topología ni se suman máximos de servicios ocurridos en instantes diferentes.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Recursos de los contenedores en R1. CPU en núcleos lógicos equivalentes; RAM en GiB.}
+\label{tab:recursos}
+\begin{tabular}{lrrrr}
+\toprule
+Carga & CPU media & CPU máxima & RAM media & RAM máxima \\
+\midrule
+100/10 s & 4,93 & 7,83 & 15,52 & 16,76 \\
+500/10 s & 5,69 & 8,25 & 15,85 & 17,07 \\
+1.000/10 s & 5,84 & 8,65 & 15,79 & 17,00 \\
+100/1 s & 6,13 & 8,51 & 15,96 & 17,08 \\
+500/1 s & 6,09 & 9,23 & 15,47 & 17,42 \\
+1.000/1 s & 6,25 & 9,12 & 15,83 & 16,76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada escenario conserva 360 muestras completas de recursos dentro de la hora medida. Hubo advertencias de captura al cierre de algunas ejecuciones, fuera de esa ventana. Entre escenarios se reinició Connect y se retiraron mensajes Kafka ya consumidos; la retención se restauró antes de continuar. Estos mantenimientos no se realizaron durante las ventanas medidas y se conservan en la evidencia.
+
+En el calentamiento de 1.000/1~s se registró un retroceso de reloj cercano a 0,766~s y 391 correlaciones negativas de validaciones. La hora medida no contiene correlaciones faltantes ni latencias negativas; no se alteraron marcas temporales ni se descartaron eventos de esa hora. El auditor inicial también comparó las últimas 1.000 expediciones con una referencia temporal distinta. La revisión con el mismo instante de cierre comprobó las 11.000 expediciones sin diferencias. Se preservan el rechazo inicial y la revisión documentada.
+
+\subsection{Resultados de tolerancia a fallos}
+\label{sec:resultados_fallos}
+El cuadro~\ref{tab:fallos} resume las pruebas presentadas de cada componente: Kafka y \textit{worker} Spark corresponden a TF1, Spark Connect a TF2 y ClickHouse a TF3. Estas etiquetas identifican las ejecuciones cuyos resultados se describen a continuación.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Resultado comprobado por componente y ejecución.}
+\label{tab:fallos}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2.3cm}>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Componente & Resultado \\
+\midrule
+Kafka (TF1) & Emisión completa, datos íntegros y expediciones correctas. \\ \addlinespace
+\textit{Worker} Spark (TF1) & El \textit{worker} superviviente absorbió los ejecutores. Datos íntegros, expediciones correctas y cobertura temporal completa. \\ \addlinespace
+ClickHouse (TF3) & Las tres consultas continuaron sin relanzamiento durante la caída del escritor. Datos íntegros y réplicas sincronizadas al cierre. \\ \addlinespace
+Spark Connect (TF2) & Airflow recuperó las consultas con los mismos \textit{checkpoints} y datos íntegros. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{evaluacion-fallos.tex}
+
+\subsection{Discusión y limitaciones}
+La plataforma procesó la mayor carga ensayada y conservó los eventos en las ejecuciones completas auditadas. Las medianas se situaron entre 398 y 493~ms. En 1.000/1~s, el p95 fue de 1,845~s para GPS y 2,009~s para validaciones: la mayor parte de los eventos se confirmó antes de esos tiempos, con una cola más lenta reflejada en el p99. El resultado respalda procesamiento de baja latencia bajo la carga ensayada.
+
+El \textit{trigger} determina cuándo se intenta iniciar un \textit{microbatch}, pero no elimina esperas de planificación, cálculo, escritura o almacenamiento. Los percentiles no aumentaron de forma uniforme con el tamaño de flota. Una sola ejecución por condición sobre recursos compartidos no permite atribuir esas variaciones a ClickHouse, Kafka o Spark, ni estimar el costo aislado de la replicación. La concordancia final de las réplicas verifica su estado al cierre; no mide la demora hasta que ambas permiten consultar cada evento.
+
+Las pruebas demuestran recuperación bajo fallos controlados de contenedores, con resultados diferentes según el componente. No demuestran tolerancia a cortes eléctricos, pérdida del disco, destrucción permanente de datos ni caída del anfitrión. La replicación asíncrona puede exponer estado atrasado al cambiar de nodo.
+
+\subsubsection{Contraste con los requisitos.}
+\input{evaluacion-requisitos.tex}
+
+% \subsection{Correspondencia entre objetivos y evidencias}
+% \input{evaluacion-objetivos.tex}
+
+\section{Conclusiones y trabajos futuros}
+
+Este capítulo sintetiza los aportes y resultados del trabajo y plantea posibles extensiones de la plataforma. 
+
+El trabajo implementó y evaluó un prototipo reproducible que integra GPS, validaciones de pasajes y GTFS \textit{Schedule} para consultar la operación del transporte público. La revisión documental situó la propuesta en el contexto paraguayo y regional. El aporte técnico comprende la integración de ingesta, procesamiento y almacenamiento, la observabilidad mediante métricas y registros, la detección incremental de expediciones y los mecanismos de recuperación verificados mediante simulaciones. La arquitectura también permite incorporar entrenamiento e inferencia de modelos de ML como extensión futura.
+
+Los paneles permiten consultar posiciones, trayectorias, expediciones y validaciones, además del estado técnico de los servicios. Esto demuestra la integración funcional del prototipo, sin acreditar todavía su utilidad mediante una evaluación con usuarios del VMT. Las posiciones, validaciones y horarios son sintéticos; los resultados no representan demanda real ni cumplimiento del servicio por parte de las empresas.
+
+En la mayor carga ensayada, 1.000 vehículos cada segundo, se procesaron 3.600.000 GPS y otras tantas validaciones durante una hora medida, con dos réplicas de ClickHouse activas. La auditoría no encontró faltantes ni duplicados y las 11.000 expediciones coincidieron con la referencia \textit{batch}. Los p50 fueron de 417 y 463~ms, y los p99 de 3.882 y 4.052~ms para GPS y validaciones, respectivamente. Estos resultados respaldan procesamiento de baja latencia a aproximadamente 2.000 eventos/s.
+
+En las cuatro pruebas de fallos, la auditoría final confirmó la conservación de los eventos y la coincidencia de las expediciones con la referencia \textit{batch}. El productor completó la emisión durante la prueba de Kafka. El \textit{worker} Spark superviviente asumió los ejecutores y ClickHouse mantuvo las consultas activas durante la caída del escritor. Al detener Spark Connect, Airflow recuperó las consultas con los mismos \textit{checkpoints} y se procesaron los eventos acumulados. Su uso institucional requiere datos reales, evaluación con usuarios y pruebas repetidas sobre equipos independientes; el despliegue actual no tolera la pérdida del anfitrión.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Trabajos futuros
+% ---------------------------------------------------------------------------------------------------------------
+
+\subsection{Trabajos futuros}
+
+Las extensiones siguientes ampliarían el prototipo, en distintas vertientes.
+
+\subsubsection{Gestión y publicación de eventos.}
+\label{sec:futuro_eventos}
+
+La integración con productores externos exige prever la evolución de los
+mensajes y el tratamiento de datos que no puedan procesarse. La publicación
+para terceros requiere, además, definir interfaces y formatos que preserven la
+coherencia con el GTFS y las restricciones de acceso a la información.
+
+\paragraph{Cola de mensajes no procesables.}
+Se propone incorporar una \textit{dead letter queue} (DLQ) mediante un tópico
+Kafka que conserve los eventos que no puedan decodificarse o incumplan reglas
+de calidad, junto con el motivo del rechazo, el tópico de origen, la partición
+y el \textit{offset}. Esto permitiría revisar y reprocesar esos registros sin
+bloquear el flujo de eventos válidos~\cite{confluent_dead_letter_stream}.
+La implementación deberá confirmar su almacenamiento antes de avanzar el
+consumo, limitar su retención y controlar duplicados y orden al reprocesarlos.
+Los fallos transitorios de infraestructura seguirían un mecanismo de reintentos.
+
+\paragraph{Registro de esquemas para Kafka.}
+Se plantea incorporar un \textit{Schema Registry}, como el de Confluent,
+para versionar los contratos Protobuf de GPS y validaciones y comprobar
+su compatibilidad antes de desplegar cambios~\cite{confluent_schema_registry}.
+Esto facilitaría incorporar nuevos productores y evolucionar los campos sin
+romper consumidores existentes. Requeriría adaptar la serialización y la
+lectura en Spark, y verificar la coexistencia con mensajes históricos;
+añadir el servicio por sí solo no implementa esa integración.
+
+\paragraph{API pública de transporte.}
+Se propone ofrecer una API documentada para consultar posiciones recientes,
+rutas, paradas e indicadores agregados. La API de Montevideo constituye un
+antecedente: ofrece posiciones de buses y estimaciones de llegada con acceso
+gratuito previo registro~\cite{montevideo_api_transporte}. Esta extensión
+ampliaría el servicio actual de descarga del GTFS \textit{Schedule} con
+operaciones de consulta para aplicaciones externas. Deberían definirse
+versionado, límites de uso, caché y condiciones de publicación, sin exponer
+identificadores de tarjetas ni validaciones individuales.
+
+\paragraph{Generación de GTFS Realtime.}
+Se propone publicar un \textit{feed} GTFS Realtime a partir de las posiciones
+procesadas, comenzando por mensajes \texttt{VehiclePosition}. Posteriormente
+podrían incorporarse \texttt{TripUpdate} para actualizaciones de viajes y
+estimaciones de llegada, y \texttt{Alert} para incidencias del
+servicio~\cite{gtfs_realtime_reference}. Será necesario mantener coherencia
+con los identificadores del GTFS \textit{Schedule}, validar la asociación
+de cada expedición con el viaje que se publique y controlar la antigüedad
+de las posiciones. Las estimaciones y alertas requerirán modelos o fuentes
+operativas adicionales; no se obtienen solamente por cambiar el formato
+de los eventos GPS.
+
+\subsubsection{Despliegue distribuido mediante Kubernetes.}
+
+Kubernetes permitiría administrar el despliegue en varios equipos y evaluar la pérdida de un nodo físico~\cite{kubernetes_overview}. Será necesario distribuir las réplicas y definir almacenamiento, afinidad, sondas de salud, secretos y copias de seguridad. La migración no garantiza alta disponibilidad: su beneficio y complejidad deberán evaluarse con pruebas de carga y recuperación.
+
+\subsubsection{Extensiones analíticas.}
+
+Los datos almacenados y los flujos de procesamiento ofrecen una base para
+incorporar funciones de análisis adicionales. Estas propuestas ampliarían las
+consultas actuales con estimaciones, alertas y asistencia para explorar la
+información; su desarrollo requeriría fuentes o modelos específicos y
+validación independiente.
+
+\paragraph{Estimación de ocupación.}
+La visión artificial podría producir conteos estimados de pasajeros por vehículo~\cite{zhang_cnn_crowd_counting}. Se propone procesar las imágenes a bordo y transmitir solo agregados, con la versión del modelo y su incertidumbre. Sería necesario validar el error ante oclusiones, iluminación y movimiento; las validaciones de pasajes por sí solas no informan cuántos pasajeros permanecen a bordo.
+
+\paragraph{Detección de posibles infracciones.}
+La evaluación de excesos de velocidad requiere asociar GPS con la vía y sus límites; la de cruces con luz roja necesita además fases semafóricas sincronizadas. Deben considerarse errores de posición y reloj. Los resultados serían alertas para revisión, sin valor sancionatorio acreditado por este prototipo.
+
+\paragraph{Asistente de consulta.}
+Un modelo de lenguaje podría traducir preguntas a consultas SQL y elaborar borradores de reportes~\cite{zhu_llm_text_to_sql}. Su acceso se limitaría a vistas de solo lectura, con validación de consultas, límites de recursos y registro de fuentes y filtros. Las respuestas requerirían revisión humana para evitar conclusiones no sustentadas.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Referencias
+% ---------------------------------------------------------------------------------------------------------------
+\renewcommand*{\bibfont}{\scriptsize}
+\printbibliography[heading=bibintoc]
+
+% \clearpage
+% \appendix
+% \section*{Anexo A. Glosario de términos y siglas}
+% \phantomsection
+% \addcontentsline{toc}{section}{Anexo A. Glosario de términos y siglas}
+% \label{anexo:glosario}
+
+% Las definiciones de los conceptos operativos de este glosario corresponden al uso adoptado en la plataforma.
+
+% \begin{description}
+%   \item[AMA.] Área Metropolitana de Asunción, ámbito territorial de referencia del trabajo.
+%   \item[API.] \textit{Application Programming Interface}, o interfaz de programación de aplicaciones. Define operaciones para que distintos programas intercambien información.
+%   \item[AQI.] \textit{Air Quality Index}, o índice de calidad del aire.
+%   \item[\textit{Batch}.] Procesamiento por lotes de un conjunto acotado de datos, como la carga de una versión del GTFS \textit{Schedule}.
+%   \item[\textit{Broker}.] Servicio intermediario que recibe y conserva mensajes para su consumo posterior. En la plataforma, esta función corresponde a Kafka.
+%   \item[Cabecera.] Extremo de referencia de un recorrido, utilizado para identificar el inicio o la finalización de una expedición.
+%   \item[CCM.] Central de Control y Monitoreo.
+%   \item[CCTV.] \textit{Closed-Circuit Television}, o circuito cerrado de televisión.
+%   \item[\textit{Checkpoint}.] Punto de control persistente que registra el avance de una consulta de procesamiento y permite reanudarla. En este trabajo se distingue del estado de negocio de las expediciones almacenado en ClickHouse.
+%   \item[CNN.] \textit{Convolutional Neural Networks}, o redes neuronales convolucionales.
+%   \item[CPU.] \textit{Central Processing Unit}, o unidad central de procesamiento.
+%   \item[CSV.] \textit{Comma-Separated Values}, o valores separados por comas. Formato tabular de texto.
+%   \item[DAG.] \textit{Directed Acyclic Graph}, o grafo dirigido acíclico. En Airflow representa un flujo de tareas y sus dependencias.
+%   \item[Evento.] Registro de un hecho asociado a un instante, como una ubicación GPS o una validación de pasaje.
+%   \item[Expedición.] Ejecución de un recorrido por un vehículo en un sentido determinado. La plataforma la identifica mediante posiciones GPS, geometrías y reglas de apertura y cierre.
+%   \item[\textit{Feed}.] Conjunto de datos distribuido como una unidad. Un \textit{feed} GTFS \textit{Schedule} reúne archivos relacionados dentro de un ZIP.
+%   \item[Frecuencia de paso.] Regularidad del servicio, expresada en este trabajo mediante el intervalo temporal entre salidas o pasos sucesivos de vehículos.
+%   \item[GNSS.] \textit{Global Navigation Satellite System}, o sistema global de navegación por satélite. Denominación general de los sistemas que permiten obtener posición y tiempo mediante señales satelitales.
+%   \item[GPS.] \textit{Global Positioning System}, o sistema de posicionamiento global. Sistema GNSS utilizado como referencia para las ubicaciones de los vehículos.
+%   \item[GTFS.] \textit{General Transit Feed Specification}. Especificación para intercambiar información de transporte público. GTFS \textit{Schedule} describe la oferta planificada; GTFS \textit{Realtime} permite comunicar actualizaciones operativas.
+%   \item[HDD.] \textit{Hard Disk Drive}, o unidad de disco duro.
+%   \item[HTTP.] \textit{Hypertext Transfer Protocol}, o protocolo de transferencia de hipertexto.
+%   \item[IA.] Inteligencia artificial.
+%   \item[Idempotencia.] Propiedad por la cual repetir una operación con la misma identidad no genera efectos adicionales respecto de ejecutarla una sola vez.
+%   \item[IoT.] \textit{Internet of Things}, o internet de las cosas.
+%   \item[ITS.] \textit{Intelligent Transportation Systems}, o sistemas inteligentes de transporte. Aplicación de tecnologías de la información y la comunicación al monitoreo y la gestión del transporte.
+%   \item[JSON.] \textit{JavaScript Object Notation}, o notación de objetos de JavaScript. Formato de intercambio de datos utilizado como base de GeoJSON.
+%   \item[JVM.] \textit{Java Virtual Machine}, o máquina virtual de Java.
+%   \item[Latencia.] Tiempo transcurrido entre dos hitos de un proceso. En la evaluación se especifican los hitos utilizados para medir el intervalo entre el evento y su confirmación de escritura.
+%   \item[LLM.] \textit{Large Language Model}, o gran modelo de lenguaje.
+%   \item[LSTM.] \textit{Long Short-Term Memory}, o memoria a corto y largo plazo. Tipo de red neuronal recurrente.
+%   \item[MAE.] \textit{Mean Absolute Error}, o error absoluto medio.
+%   \item[\textit{Microbatch}.] Lote acotado de eventos que se procesa como parte de una consulta de \textit{streaming}.
+%   \item[ML.] \textit{Machine Learning}, o aprendizaje automático.
+%   \item[\textit{Near real-time}.] Procesamiento de baja latencia que entrega resultados próximos al momento del evento, sin garantizar plazos estrictos de respuesta.
+%   \item[Observabilidad.] Capacidad de examinar el comportamiento de la plataforma mediante métricas, registros y otras evidencias de ejecución.
+%   \item[\textit{Offset}.] Posición de un registro dentro de una partición de Kafka. Permite identificar el avance del consumo de mensajes.
+%   \item[OLAP.] \textit{Online Analytical Processing}, o procesamiento analítico en línea.
+%   \item[OLTP.] \textit{Online Transaction Processing}, o procesamiento transaccional en línea.
+%   \item[Percentil.] Valor bajo el cual se encuentra una proporción determinada de las observaciones. El percentil 99, o p99, describe el umbral correspondiente al 99\,\% de los valores observados.
+%   \item[PFC.] Proyecto Final de Carrera.
+%   \item[RAM.] \textit{Random Access Memory}, o memoria de acceso aleatorio.
+%   \item[REST.] \textit{Representational State Transfer}, o transferencia de estado representacional. Estilo arquitectónico utilizado para exponer recursos mediante una API; en el prototipo permite acceder al archivo GTFS por HTTP.
+%   \item[RFID.] \textit{Radio Frequency Identification}, o identificación por radiofrecuencia.
+%   \item[RMSE.] \textit{Root Mean Squared Error}, o raíz del error cuadrático medio.
+%   \item[RNN.] \textit{Recurrent Neural Networks}, o redes neuronales recurrentes.
+%   \item[SLA.] \textit{Service Level Agreement}, o acuerdo de nivel de servicio.
+%   \item[SNBE.] Sistema Nacional de Billetaje Electrónico. Se vincula al registro del pago de pasajes por medios electrónicos.
+%   \item[SQL.] \textit{Structured Query Language}, o lenguaje estructurado de consulta.
+%   \item[SSD.] \textit{Solid-State Drive}, o unidad de estado sólido.
+%   \item[\textit{Streaming}.] Procesamiento incremental de datos que llegan de forma continua, como los eventos GPS y las validaciones.
+%   \item[SVM.] \textit{Support Vector Machines}, o máquinas de vectores de soporte.
+%   \item[Tiempo real estricto.] Procesamiento cuya corrección exige cumplir plazos temporales definidos, además de producir resultados correctos. No constituye una garantía acreditada por este prototipo.
+%   \item[Tópico.] Canal lógico de Kafka en el que se organizan mensajes, distribuido en una o más particiones.
+%   \item[UTC.] Tiempo universal coordinado (\textit{Coordinated Universal Time}), referencia temporal de los mensajes.
+%   \item[V2I.] \textit{Vehicle-to-Infrastructure}, o comunicación vehículo-infraestructura.
+%   \item[Validación de pasaje.] Evento que registra el uso de un medio de pago en el transporte. En la evaluación se genera de manera simulada y no acredita una cantidad real de pasajeros.
+%   \item[VMS.] \textit{Variable Message Signs}, o paneles de mensajería variable.
+%   \item[VMT.] Viceministerio de Transporte de Paraguay, destinatario institucional principal de la solución.
+%   \item[WGS 84.] \textit{World Geodetic System 1984}, sistema geodésico de referencia para las coordenadas.
+%   \item[WSL.] \textit{Windows Subsystem for Linux}, o subsistema de Windows para Linux.
+%   \item[ZIP.] Formato de archivo utilizado para agrupar y comprimir los archivos del GTFS.
+% \end{description}
+
+
+\end{document}

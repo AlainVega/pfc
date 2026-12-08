@@ -1,0 +1,54 @@
+Los cuadros~\ref{tab:alternativas_tecnologicas}
+y~\ref{tab:alternativas_observabilidad} comparan las herramientas elegidas con
+alternativas para cada función. Los criterios responden a los flujos
+implementados y a las capacidades documentadas de los productos. No se realizó
+una comparación experimental de rendimiento entre ellos.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Alternativas de ingesta, procesamiento y orquestación]{Alternativas para ingesta, procesamiento, persistencia y orquestación.}
+\label{tab:alternativas_tecnologicas}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2cm}>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Elección y alternativas & Capacidades relevantes & Criterio aplicado \\
+\midrule
+Kafka /\newline RabbitMQ
+& Kafka conserva eventos y permite lecturas independientes. RabbitMQ ofrece colas y Streams persistentes con replicación y relectura~\cite{apache_kafka_documentation,rabbitmq_streams}.
+& Se priorizan el modelo de publicación/suscripción (\textit{pub/sub}) y el reprocesamiento de eventos retenidos mediante \textit{offsets}. Esto desacopla productores y consumidores y permite relecturas independientes, con integración en Structured Streaming~\cite{apache_kafka_documentation,apache_spark_streaming_guide}. \\ \addlinespace
+Spark / Flink
+& Spark~4.1.1 combina \textit{batch} y \textit{microbatches}. Flink procesa flujos acotados y continuos con gestión del estado y del tiempo de evento~\cite{apache_spark_streaming_guide,apache_flink_architecture}.
+& Se valoran su comunidad amplia y activa, la robustez apoyada en recuperación mediante \textit{checkpoints} y una API común de SQL y DataFrames que facilita expresar procesos \textit{batch} y \textit{streaming}~\cite{apache_spark_documentation,apache_spark_streaming_guide}. Spark Connect permite controlarlos desde Airflow. \\ \addlinespace
+ClickHouse /\newline PostgreSQL
+& ClickHouse utiliza almacenamiento columnar para analítica. PostgreSQL aporta transacciones, restricciones relacionales y vistas materializadas~\cite{clickhouse_introduction,postgresql_documentation}.
+& Para los históricos de transporte pesa su enfoque OLAP: leer solo las columnas necesarias y comprimirlas favorece las agregaciones sobre grandes volúmenes, frente al acceso a filas individuales típico de OLTP~\cite{clickhouse_introduction}. PostgreSQL conserva los metadatos de Airflow. \\ \addlinespace
+Airflow /\newline Dagster /\newline Prefect
+& Airflow expresa dependencias entre tareas en DAG; Dagster permite definir activos de datos y su materialización; Prefect organiza flujos mediante funciones Python con seguimiento de estado y reintentos~\cite{apache_airflow_documentation,dagster_assets,prefect_flows}.
+& Se priorizan la amplitud de integraciones mediante proveedores y la robustez operativa, apoyada en reintentos, seguimiento del estado e historial de ejecución para administrar flujos en producción~\cite{apache_airflow_documentation}. En el PFC coordina la carga GTFS y las consultas Spark. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Alternativas de visualización y observabilidad]{Alternativas para visualización, métricas y registros.}
+\label{tab:alternativas_observabilidad}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2cm}>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Elección y alternativa & Capacidades relevantes & Criterio aplicado \\
+\midrule
+Grafana /\newline Apache\newline Superset
+& Grafana consulta fuentes de métricas, registros y bases de datos. Superset ofrece exploración SQL y construcción de gráficos y paneles analíticos~\cite{grafana_documentation,apache_superset_exploration}.
+& Ofrece un lenguaje visual común para usuarios funcionales y técnicos: mapas e indicadores de transporte junto con métricas y registros. La integración con ClickHouse, Prometheus y Loki concentra la consulta y el diagnóstico en una misma herramienta~\cite{grafana_documentation}. \\ \addlinespace
+Prometheus /\newline InfluxDB
+& Prometheus recopila métricas mediante consultas periódicas HTTP y utiliza PromQL. InfluxDB almacena series temporales; su versión 3 admite SQL e InfluxQL~\cite{prometheus_documentation,influxdb3_overview}.
+& Prometheus aprovecha los exportadores de los servicios y permite consultar disponibilidad y recursos con PromQL. InfluxDB requeriría adaptar la recopilación y las consultas de los paneles. \\ \addlinespace
+Loki /\newline Elasticsearch
+& Loki indexa etiquetas y conserva el contenido de los registros en bloques comprimidos. Elasticsearch admite campos estructurados y búsquedas de texto completo con análisis de términos~\cite{grafana_loki_documentation,elasticsearch_text_analysis}.
+& Las consultas del PFC filtran por servicio y tiempo y luego examinan los mensajes desde Grafana. Loki cubre ese uso; Elasticsearch permite ampliar el análisis y la búsqueda textual de los registros. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier

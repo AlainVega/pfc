@@ -1,0 +1,84 @@
+% Modelo lógico del núcleo operacional definido por los DDL de ClickHouse.
+% Fuentes: 001_tablas_base.sql y 003 a 007, aplicados por gtfs_schedule_load.
+% gps_feed_bindings y service_run_state_migrations son auxiliares de
+% compatibilidad/migración, omitidos del núcleo de negocio, no tablas de prueba.
+% 002_kpis_gvmt_120.sql no forma parte del DDL cargado por ese DAG.
+\subsubsection{Esquema operacional en ClickHouse.}
+La base \texttt{transit} reúne el catálogo GTFS, los padrones, los eventos y las
+expediciones. Las figuras~\ref{fig:modelo-gtfs} y~\ref{fig:modelo-eventos}
+representan su núcleo operacional. Se muestran los identificadores y atributos
+necesarios para comprender las relaciones; se omiten columnas para facilitar la lectura.
+Las tablas del catálogo conservan los campos de los archivos GTFS \textit{Schedule}
+utilizados~\cite{gtfs_schedule_reference}, junto con metadatos del PFC como la
+versión de carga. El esquema se completa con tablas de padrones, eventos y
+expediciones; no pretende cubrir todos los archivos opcionales del estándar.
+Las flechas son asociaciones lógicas utilizadas por el código y las consultas;
+no representan claves foráneas declaradas ni restricciones de unicidad.
+
+\paragraph{Oferta de transporte y versiones.}
+\texttt{feed\_info} identifica cada carga y la versión activa. Todas las tablas
+GTFS incluyen \texttt{feed\_version}: una ruta se interpreta dentro de su versión,
+no únicamente por \texttt{route\_id}. Las agencias agrupan rutas; los viajes
+planificados se relacionan con sus paradas, geometría y calendario.
+\texttt{frequencies} define intervalos de salida para un viaje plantilla y
+\texttt{calendar\_dates} registra excepciones al calendario. Un viaje de
+\texttt{trips} describe la oferta planificada; una expedición de
+\texttt{service\_runs} representa una ejecución observada por vehículo.
+
+\begin{figure}[htbp]
+    \centering
+    \input{modelo-transit-gtfs.tex}
+    \caption[Catálogo GTFS en ClickHouse]{Catálogo GTFS de \texttt{transit}. Las etiquetas de las líneas indican los campos de unión. Todas las tablas incluyen \texttt{feed\_version}, que también debe coincidir en cada relación. Se muestran campos seleccionados y relaciones lógicas.}
+    \label{fig:modelo-gtfs}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Hechos y estado de expediciones.}
+\texttt{ref\_vehicles} y \texttt{ref\_drivers} conservan los padrones por agencia.
+Las tablas de hechos almacenan GPS y validaciones, junto con sus tiempos y la
+identidad de origen: tópico, partición y \textit{offset}. Esta combinación es
+la clave de reemplazo de ambas tablas; \texttt{validation\_id} identifica la
+validación en el mensaje. Las coordenadas de las validaciones directas proceden
+del propio evento, por lo que su almacenamiento no depende de encontrar otro GPS.
+
+Las expediciones se versionan en \path{service_runs}, identificadas por
+\texttt{run\_id}. El contexto incremental por vehículo se guarda en
+\path{service_run_state}.
+
+Los GPS que no pueden modificar el estado ya consolidado se registran en
+\path{service_run_late_events}, con su identidad y motivo. El evento original
+permanece en \path{fact_vehicle_positions}.
+Las asociaciones de eventos con expediciones se resuelven mediante vistas,
+considerando vehículo, intervalo temporal, ruta y versión GTFS. No se almacena
+un \texttt{run\_id} en cada fila de las tablas de hechos.
+
+\begin{figure}[htbp]
+    \centering
+    \input{modelo-transit-eventos.tex}
+    \caption[Modelo de eventos y expediciones en ClickHouse]{Hechos, padrones y expediciones de \texttt{transit}. Las líneas continuas relacionan identificadores; las discontinuas representan asociaciones calculadas por las vistas. Se omiten enlaces repetidos al catálogo GTFS.}
+    \label{fig:modelo-eventos}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Vistas de consulta.}
+Las vistas permiten consultar el estado vigente de las tablas sin añadir otra copia
+de los hechos. El cuadro~\ref{tab:vistas-operacionales} resume las principales
+vistas de consulta. Las variantes terminadas en \texttt{\_scoped} aceptan límites de
+tiempo y prefijos de vehículo para acotar el trabajo de los paneles.
+
+\begin{table}[htbp]
+    \centering\small
+    \caption{Vistas principales de consulta del núcleo operacional.}
+    \label{tab:vistas-operacionales}
+    \begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{5.4cm}>{\RaggedRight\arraybackslash}X@{}}
+        \toprule
+        \textbf{Vistas} & \textbf{Función} \\
+        \midrule
+        \path{vw_vehicle_positions_gtfs}, \path{vw_fare_validations_gtfs} & Resolver el contexto GTFS de GPS y validaciones y exponer el estado de la asociación. \\ \addlinespace
+        \path{vw_service_runs_current}, \path{vw_service_run_state_current} & Seleccionar la versión vigente de expediciones y estados; las expediciones anuladas quedan excluidas. \\ \addlinespace
+        \path{vw_vehicle_positions_runs}, \path{vw_fare_validations_runs} & Asociar los eventos con una expedición válida y única según sus condiciones temporales y de contexto. \\ \addlinespace
+        \path{vw_vehicle_status} & Consultar la última posición observada de cada vehículo y el total de validaciones. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+\FloatBarrier

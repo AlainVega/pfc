@@ -1,0 +1,23 @@
+% Secuencia conceptual basada en Grupo, Motor y procesar_incremental.
+\begin{tikzpicture}[
+    etapa/.style={arq/servicio,text width=2.8cm,minimum height=1.45cm},
+    estado/.style={arq/almacen,text width=4.6cm,minimum height=1.3cm}
+]
+\node[arq/titulo] at (3.9,1.35) {Ejemplo: recorrido desde la cabecera A hasta B};
+\node[etapa] (origen) at (0,0) {\textbf{Cabecera A}\\Posición inicial\\Ancla del recorrido};
+\node[etapa] (avance) at (3.9,0) {\textbf{Avance sobre la ruta}\\Un sentido compatible\\Expedición abierta};
+\node[etapa] (llegada) at (7.8,0) {\textbf{Cabecera B}\\Llegada y cierre\\Gracia ajustable};
+\draw[arq/flujo] (origen) -- node[arq/rotulo,above=2pt] {GPS} (avance);
+\draw[arq/flujo] (avance) -- node[arq/rotulo,above=2pt] {GPS} (llegada);
+\node[arq/nota-servicio] at (3.9,-1.25)
+    {Sin llegada: cierre por inactividad. Sin sentido único: no se confirma la expedición.};
+
+\node[arq/titulo] at (3.9,-2.15) {Estado por vehículo para tratar el desorden};
+\node[estado,fill=black!3,draw=black!60] (base) at (1.1,-3.2)
+    {\textbf{Pasado consolidado}\\Resumen de posiciones previas\\No conserva toda la trayectoria};
+\node[estado] (ventana) at (6.7,-3.2)
+    {\textbf{Ventana reciente: 60 s}\\Posiciones que aún pueden corregirse\\Publicación sin esperar 60 s};
+\node[arq/nota-servicio] at (3.9,-4.45)
+    {GPS tardío dentro de la ventana: reevaluación del tramo reciente.\\
+     GPS anterior al corte: registro para reconciliación histórica.};
+\end{tikzpicture}

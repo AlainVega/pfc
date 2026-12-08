@@ -1,0 +1,38 @@
+El cuadro~\ref{tab:conformidad_metas} contrasta los indicadores de la
+sección~\ref{sec:requisitos} con R1 y las cuatro pruebas de fallos descritas.
+El cumplimiento se limita a las ejecuciones auditadas. Un dato temporal no
+verificable y una prueba todavía no ejecutada se distinguen de un
+incumplimiento medido.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Cumplimiento de las metas de evaluación]{Contraste entre metas y resultados disponibles.}
+\label{tab:conformidad_metas}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2.1cm}>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}p{2cm}@{}}
+\toprule
+Indicador & Evidencia observada & Resultado \\
+\midrule
+I1.\newline Carga sostenida
+& 1.000/1~s: 7.200.000 eventos correspondientes a la hora medida, emisión completa y auditoría final sin faltantes.
+& Cumple la carga nominal ensayada. \\ \addlinespace
+I2.\newline Latencia
+& Los doce p99 de R1 son inferiores a 10~s. Los mayores fueron 3,882~s para GPS y 4,052~s para validaciones; cobertura completa.
+& Cumple en los seis escenarios. \\ \addlinespace
+I3.\newline Integridad
+& R1 y las cuatro pruebas de fallos: sin faltantes, inesperados ni duplicados; expediciones coincidentes al usar el mismo instante de cierre.
+& Cumple en las ejecuciones auditadas. \\ \addlinespace
+I4.\newline Recuperación
+& Desde el fin de la orden de arranque: \textit{worker}, 112,08~s; ClickHouse, 195,70~s; Connect, 204,35~s.
+& Cumple en tres casos. \\ \addlinespace
+I5.\newline Ensayo con caída de nodo
+& Los ensayos de Kafka, \textit{worker} y ClickHouse mantuvieron la emisión de 1.000 eventos/s durante 600~s, con detención y recuperación intermedia del nodo e integridad al cierre.
+& Cumple el ensayo descrito. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+Los tiempos de I4 corresponden a muestras con consultas activas y atraso cero.
+En ClickHouse hubo lotes completados durante la caída; los 195,70~s no son un
+tiempo de interrupción ni de conmutación.

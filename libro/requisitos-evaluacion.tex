@@ -1,0 +1,52 @@
+Las metas del cuadro~\ref{tab:metas_evaluacion} concretan los indicadores de
+rendimiento, latencia, integridad y recuperación, y el alcance del ensayo
+con caída y recuperación intermedia de un nodo. Como no se cuenta con información operativa real,
+se adoptan como metas de evaluación del prototipo y no como compromisos de
+un SLA institucional.
+La sección~\ref{sec:metricas} define cómo se calculan y el
+cuadro~\ref{tab:conformidad_metas} presenta su grado de cumplimiento.
+
+La Ley N.º~7617/2026 establece el marco de reforma del transporte público
+metropolitano y el Decreto N.º~5969/2026 lo reglamenta~\cite{ley_7617_2026,decreto_5969_2026}.
+El plan de implementación prevé renovar y ampliar la flota~\cite{mopc_plan_implementacion_2026}.
+Este contexto motiva evaluar el crecimiento de la carga; la tasa de I1 es
+una decisión experimental del PFC, sin atribuir a esas normas una exigencia
+de procesamiento de eventos por segundo.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Metas de evaluación del prototipo]{Metas de evaluación del prototipo y su justificación.}
+\label{tab:metas_evaluacion}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2.1cm}>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Indicador & Meta y alcance & Justificación \\
+\midrule
+I1.\newline Carga sostenida
+& Procesar una carga nominal de 2.000 eventos/s durante una hora, sin fallos inyectados.
+& Representa un escenario de estrés ante aumentos de carga, como la ampliación de flota prevista en la reforma del transporte, en el marco de la Ley N.º~7617/2026 y el Decreto N.º~5969/2026~\cite{ley_7617_2026,decreto_5969_2026,mopc_plan_implementacion_2026}. \\ \addlinespace
+I2.\newline Latencia
+& p99 evento--confirmación $<10$~s en cada flujo, durante la hora medida sin fallos y con correlación completa.
+& Busca confirmar al menos el 99\,\% de los eventos en menos tiempo que el intervalo de reporte GPS de 10~s establecido por la Resolución GVMT N.º~65/2024~\cite{vmt_resolucion_65_2024}. \\ \addlinespace
+I3.\newline Integridad
+& Cero faltantes, eventos inesperados y duplicados al cierre; expediciones coincidentes con la referencia \textit{batch}.
+& La conservación de eventos y la consistencia del cálculo son necesarias para interpretar posiciones, validaciones y recorridos. \\ \addlinespace
+I4.\newline Recuperación
+& Consultas activas y atraso cero en un máximo de 300~s desde que finaliza la orden de arranque del componente.
+& Acota la espera operativa a cinco minutos, considerando la comprobación periódica de Airflow y la inicialización de consultas. \\ \addlinespace
+I5.\newline Ensayo con caída de nodo
+& Ejecutar un ensayo de 10~min con emisión de 1.000 eventos/s, detención y recuperación intermedia de un nodo, manteniendo el productor activo e integridad al cierre.
+& Corresponde al 50\,\% de la carga de I1 y permite observar el funcionamiento antes, durante y después de la caída. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+La Resolución GVMT N.º~65/2024 fija la periodicidad del envío GPS; el umbral
+de latencia I2 se adopta como criterio de seguimiento operativo del prototipo.
+Cumplir I2 no acredita por sí solo el cumplimiento de la resolución.
+Se mantiene el mismo umbral para la emisión intensiva cada segundo.
+La confirmación corresponde al escritor ClickHouse y excluye el refresco de
+los paneles y la visibilidad simultánea en las réplicas. I5 se aplica a la
+caída individual de un \textit{broker}, una réplica ClickHouse o un
+\textit{worker} Spark; la caída del único Spark Connect se evalúa mediante I4.

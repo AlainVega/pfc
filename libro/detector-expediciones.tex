@@ -1,0 +1,55 @@
+La tercera consulta consume GPS y detecta expediciones por vehículo. Cada
+expedición es un recorrido observado en un sentido, distinto del
+viaje planificado del GTFS. El detector utiliza la versión GTFS asociada al
+estado, sus geometrías y cabeceras. La figura~\ref{fig:detector_expediciones}
+ilustra la secuencia normal y el estado que permite corregir GPS fuera de orden.
+
+\paragraph{Salida, avance y cierre.}
+Para publicar una expedición se requieren al menos dos posiciones, una inicial
+a no más de 150~m de la cabecera, un avance superior al 5\,\% de la longitud
+de la geometría y una distancia máxima a ella de 250~m. Debe resultar un único
+sentido candidato; si ambos son compatibles, no se fuerza una elección.
+Cuando se cumplen las condiciones de salida y avance, se publica una expedición
+abierta sin esperar a la llegada. El vínculo con un \texttt{trip\_id} se completa únicamente cuando
+hay un viaje GTFS compatible único.
+
+La llegada exige proximidad a la cabecera opuesta y al final de la geometría.
+El cierre incluye una gracia de hasta 120~s para la permanencia en cabecera,
+que se recorta si se confirma otra salida antes. Si no se reciben posiciones
+durante más de 10~min, se cierra por inactividad. Los cambios de ruta o conductor
+separan los grupos evaluados. Estos umbrales son reglas del prototipo;
+su adecuación al transporte real requiere calibración con datos de referencia.
+
+\begin{figure}[htbp]
+    \centering
+    \input{detector-expediciones-diagrama.tex}
+    \caption[Detección incremental de expediciones]{Detección incremental de una expedición y conservación de estado. La ventana de 60~s se expresa en tiempo de evento; permite corregir el tramo reciente sin retrasar su publicación.}
+    \label{fig:detector_expediciones}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Estado y posiciones fuera de orden.}
+Por vehículo se conserva un resumen del pasado consolidado y un búfer con
+los últimos 60~s respecto del mayor tiempo de evento recibido. El resumen
+incluye extremos, contador de posiciones, progreso y distancia máxima por
+sentido, además del cierre todavía ajustable. No retiene toda la trayectoria.
+Los eventos ordenados actualizan acumuladores; el desorden obliga a reevaluar
+el tramo reciente a partir del resumen.
+
+Por ejemplo, una posición que llega con 20~s de atraso respecto del último
+GPS puede corregir una expedición ya publicada. Si cambia su identidad
+provisional, se anula la versión anterior y se publica la nueva. Una posición
+anterior al corte consolidado no reabre ese pasado: permanece en la tabla GPS
+y se registra para reconciliación histórica. Los reintentos se reconocen por
+tópico, partición y \textit{offset}; dentro de la ventana también se eliminan
+posiciones repetidas por contenido.
+
+\paragraph{Ejecución y persistencia.}
+El detector se ejecuta en el \textit{callback} Python con un \textit{trigger}
+de 1~s. Señales periódicas permiten evaluar la inactividad sin nuevos GPS.
+Primero se escriben las expediciones modificadas y después el estado en
+ClickHouse; las dos escrituras no forman una transacción entre tablas. El
+\textit{checkpoint} de Spark conserva el avance de consumo y ClickHouse el
+contexto de negocio. Las escrituras se agrupan y la recuperación procesa grupos
+acotados, manteniendo juntos los datos de cada vehículo. La comparación con
+el detector \textit{batch} se presenta en la sección~\ref{sec:resultados_carga}.

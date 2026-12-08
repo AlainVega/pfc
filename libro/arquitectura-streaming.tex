@@ -1,0 +1,34 @@
+% Las tres consultas tienen avance propio; el estado de negocio está en ClickHouse.
+\begin{tikzpicture}
+    \node[arq/almacen,text width=1.85cm] (gps) at (0,0)
+        {\textbf{Kafka}\\Tópico GPS};
+    \node[arq/almacen,text width=1.85cm] (val) at (0,-4)
+        {\textbf{Kafka}\\Tópico validaciones};
+    \draw[arq/marco] (2.65,1.25) rectangle (6.15,-4.85);
+    \node[arq/titulo] at (4.4,.95) {Consultas independientes};
+    \node[arq/servicio,text width=2.75cm] (qgps) at (4.4,0)
+        {\textbf{GPS: 250 ms}\\Normalización\\\texttt{foreachBatch}};
+    \node[arq/servicio,text width=2.75cm] (qexp) at (4.4,-2)
+        {\textbf{Expediciones: 1 s}\\Detector Python\\incremental\\\texttt{foreachBatch}};
+    \node[arq/servicio,text width=2.75cm] (qval) at (4.4,-4)
+        {\textbf{Validaciones: 250 ms}\\Ubicación del evento\\\texttt{foreachBatch}};
+    \node[arq/almacen,text width=3.4cm] (posiciones) at (9,0)
+        {\textbf{ClickHouse}\\\texttt{fact\_vehicle\_positions}};
+    \node[arq/almacen,text width=3.4cm] (estado) at (9,-2)
+        {\textbf{ClickHouse}\\\texttt{service\_runs}\\\texttt{service\_run\_state}};
+    \node[arq/almacen,text width=3.4cm] (validaciones) at (9,-4)
+        {\textbf{ClickHouse}\\\texttt{fact\_fare\_validations}};
+    \node[arq/almacen,text width=6.3cm] (cp) at (4.4,-6.5)
+        {\textbf{Checkpoints en almacenamiento persistente}\\Uno por consulta: offsets y lotes confirmados};
+    \draw[arq/flujo] (gps) -- node[arq/rotulo,above] {Kafka / TCP\\9092; Protobuf} (qgps);
+    \draw[arq/flujo] (gps.south) -- (0,-2)
+        -- node[arq/rotulo,above] {Kafka / TCP\\9092; Protobuf} (qexp.west);
+    \draw[arq/flujo] (val) -- node[arq/rotulo,above] {Kafka / TCP\\9092; Protobuf} (qval);
+    \draw[arq/flujo] (qgps) -- node[arq/rotulo,above] {HTTP\\8123} (posiciones);
+    \draw[arq/doble] (qexp) -- node[arq/rotulo,above] {HTTP\\8123} (estado);
+    \draw[arq/flujo] (qval) -- node[arq/rotulo,above] {HTTP\\8123} (validaciones);
+    \draw[arq/control] (4.4,-4.85) -- node[arq/rotulo,right] {Archivos locales\\volumen persistente} (cp.north);
+    \node[arq/nota-servicio] at (4.4,-7.85)
+        {Cada consulta procesa microbatches. ClickHouse conserva el estado de expediciones;\\
+        el checkpoint conserva el avance. El acceso a ClickHouse pasa por HAProxy.};
+\end{tikzpicture}

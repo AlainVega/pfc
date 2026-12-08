@@ -1,0 +1,96 @@
+% Vista general por responsabilidades; la topología se detalla por servicio.
+\begin{tikzpicture}[
+    bloque/.style={draw=arqazul,line width=.6pt,fill=arqazul!4,
+        align=center,text width=1.95cm,minimum height=1.2cm,
+        inner sep=4pt,font=\sffamily\fontsize{8}{9.5}\selectfont},
+    fuente/.style={align=center,text width=1.95cm,
+        font=\sffamily\fontsize{7.5}{9}\selectfont},
+    etiqueta/.style={font=\sffamily\fontsize{7}{8.5}\selectfont,
+        fill=white,inner sep=2pt},
+    datos/.style={arq/flujo},
+    control/.style={arq/control},
+    telemetria/.style={arq/flujo,densely dotted,draw=black!65},
+    acceso/.style={-{Stealth[length=1.6mm]},draw=black!75,line width=.6pt}
+]
+    % Fuentes de eventos y datos de referencia.
+    \draw[draw=arqverde,fill=arqverde!5,line width=.6pt]
+        (.95,-.35) ellipse[x radius=1.03cm,y radius=.62cm];
+    \node[fuente] (validaciones) at (.95,-.35) {Validaciones\\de pasajes};
+    \draw[draw=arqverde,fill=arqverde!5,line width=.6pt]
+        (.95,3.55) ellipse[x radius=1.03cm,y radius=.62cm];
+    \node[fuente] (gps) at (.95,3.55) {Ubicaciones GPS\\de los buses};
+    \draw[draw=arqverde,fill=arqverde!5,line width=.6pt]
+        (.95,-2.45) ellipse[x radius=1.03cm,y radius=.62cm];
+    \node[fuente] (gtfs) at (.95,-2.45) {GTFS\\\textit{Schedule}};
+
+    \node[bloque,text width=1.6cm] (kafka) at (.95,1.8)
+        {\textbf{Apache Kafka}\\Ingesta de eventos};
+
+    % Airflow pertenece al procesamiento.
+    \draw[draw=black!45,line width=.5pt] (2.55,-1.1) rectangle (5.1,2.85);
+    \node[font=\sffamily\fontsize{8}{9.5}\selectfont\bfseries] at (3.825,2.6)
+        {Procesamiento};
+    \node[bloque] (spark) at (3.825,1.8)
+        {\textbf{Apache Spark}\\Structured Streaming};
+    \node[bloque] (airflow) at (3.825,-.35)
+        {\textbf{Apache Airflow}\\Orquestación y\\carga GTFS};
+
+    \node[bloque,minimum height=1.4cm] (observacion) at (6.85,3.55)
+        {\textbf{Prometheus}\\\textbf{Loki}\\Observabilidad};
+    \node[bloque,minimum height=1.4cm] (ch) at (6.85,-.35)
+        {\textbf{ClickHouse}\\Persistencia\\de datos};
+    \node[bloque,text width=1.9cm,minimum height=1.4cm] (grafana_ti) at (9.85,3.55)
+        {\textbf{Grafana}\\Rendimiento y\\salud técnica};
+    \node[bloque,text width=1.9cm,minimum height=1.4cm] (grafana_vmt) at (9.85,-.35)
+        {\textbf{Grafana}\\Mapas y analítica\\del transporte};
+
+    % Flujo lógico de datos, no conexiones de red ni despliegue de réplicas.
+    \draw[datos] (.95,.27) -- (kafka.south);
+    \draw[datos] (.95,2.93) -- (kafka.north);
+    \draw[datos] (kafka.east) -- (spark.west);
+    \draw[datos] (1.98,-2.45) -- (2.25,-2.45) |- (airflow.west);
+    \draw[control] (airflow.north) -- node[etiqueta,right] {orquesta} (spark.south);
+    \draw[datos] (spark.east) -| (ch.north);
+    \draw[datos] (airflow.east) -- node[etiqueta,above] {GTFS} (ch.west);
+    \draw[datos] (ch.east) -- (grafana_vmt.west);
+    \draw[datos] (observacion.east) -- (grafana_ti.west);
+
+    % Telemetría agrupada por componente, sin representar cada exportador.
+    \draw[telemetria] (kafka.north east) -- (2.25,2.4)
+        -- (2.25,4.1) -- ([yshift=.55cm]observacion.west);
+    \draw[telemetria] (5.1,2.35) -- (5.4,2.35)
+        -- (5.4,3.55) -- (observacion.west);
+    \draw[telemetria] ([xshift=.7cm]ch.north) -- ([xshift=.7cm]observacion.south);
+    % Prometheus recopila sus propias métricas y las del servicio Grafana.
+    \draw[telemetria] ([xshift=-.45cm]observacion.north)
+        -- (6.4,4.85) -- (7.3,4.85)
+        -- ([xshift=.45cm]observacion.north);
+    \draw[telemetria] (grafana_ti.south) -- (9.85,2.3)
+        -- (8.1,2.3)
+        -- (8.1,3.05) -- ([yshift=-.5cm]observacion.east);
+
+    % Usuarios de las dos perspectivas de Grafana.
+    \begin{scope}[shift={(9.85,5.05)},draw=black!80,line width=.6pt]
+        \draw (0,.22) circle[radius=.12cm];
+        \draw (0,.1) -- (0,-.24) (-.24,-.04) -- (.24,-.04)
+            (-.2,-.48) -- (0,-.24) -- (.2,-.48);
+    \end{scope}
+    \node[font=\sffamily\fontsize{7}{8.5}\selectfont,anchor=east,align=right] at (9.45,5.02)
+        {Personal\\técnico};
+    \draw[acceso] (9.85,4.52) -- (grafana_ti.north);
+    \begin{scope}[shift={(9.85,-2.45)},draw=black!80,line width=.6pt]
+        \draw (0,.22) circle[radius=.12cm];
+        \draw (0,.1) -- (0,-.24) (-.24,-.04) -- (.24,-.04)
+            (-.2,-.48) -- (0,-.24) -- (.2,-.48);
+    \end{scope}
+    \node[font=\sffamily\fontsize{7}{8.5}\selectfont,anchor=east,align=right] at (9.45,-2.45)
+        {Personal\\funcional};
+    \draw[acceso] (9.85,-2.06) -- (grafana_vmt.south);
+
+    \draw[datos] (.1,-3.6) -- (.8,-3.6);
+    \node[etiqueta,anchor=west] at (.9,-3.6) {Datos};
+    \draw[control] (3.0,-3.6) -- (3.7,-3.6);
+    \node[etiqueta,anchor=west] at (3.8,-3.6) {Control};
+    \draw[telemetria] (6.0,-3.6) -- (6.7,-3.6);
+    \node[etiqueta,anchor=west] at (6.8,-3.6) {Métricas y registros};
+\end{tikzpicture}

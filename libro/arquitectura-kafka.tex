@@ -1,0 +1,33 @@
+% Tres procesos Kafka con broker y controlador en cada contenedor.
+\begin{tikzpicture}
+    \node[arq/titulo] at (4.1,2.05)
+        {Quórum KRaft: tres controladores; mayoría de dos};
+    \foreach \x/\id in {0/1,4.1/2,8.2/3} {
+        \draw[arq/marco] (\x-1.55,-2.5) rectangle (\x+1.55,1.4);
+        \node[arq/titulo] at (\x,1.15) {\texttt{kafka-broker-\id}};
+        \node[arq/servicio,text width=2.1cm] (ctrl\id) at (\x,.25)
+            {Controlador\\Metadatos};
+        \node[arq/almacen,text width=2.1cm] (broker\id) at (\x,-1.7)
+            {Broker\\Particiones de datos};
+        \draw[arq/control] (ctrl\id) --
+            node[arq/rotulo,right] {control\\local} (broker\id);
+    }
+    \draw[arq/doble,dashed] (ctrl1) -- node[arq/rotulo,above] {KRaft\\TCP 9093} (ctrl2);
+    \draw[arq/doble,dashed] (ctrl2) -- node[arq/rotulo,above] {KRaft\\TCP 9093} (ctrl3);
+    \draw[arq/doble] (broker1) -- node[arq/rotulo,above] {Kafka\\TCP 9092}
+        node[arq/rotulo,below] {replicación} (broker2);
+    \draw[arq/doble] (broker2) -- node[arq/rotulo,above] {Kafka\\TCP 9092}
+        node[arq/rotulo,below] {replicación} (broker3);
+    \node[arq/servicio,text width=10.5cm,minimum height=1.1cm] (clientes) at (4.1,-4)
+        {\textbf{Productores y consultas Spark}\\
+        Descubren los brokers y se conectan al líder de cada partición};
+    \foreach \id/\x in {1/0,2/4.1,3/8.2} {
+        \draw[arq/doble] (\x,-3.45) --
+            node[arq/rotulo,right] {Kafka\\TCP 9092} (broker\id.south);
+    }
+    \node[arq/nota-servicio] at (4.1,-5.5)
+        {Tópicos GPS y validaciones: tres copias; mínimo de dos en sincronía.\\
+        Discontinuas: coordinación de metadatos. Continuas: intercambio de datos.\\
+        Puertos internos; listeners PLAINTEXT. El control local es una relación lógica.\\
+        El liderazgo se elige en ejecución; no se asigna permanentemente a un nodo.};
+\end{tikzpicture}

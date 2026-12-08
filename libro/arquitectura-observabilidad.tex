@@ -1,0 +1,26 @@
+% Recorridos de métricas y registros, con los componentes del despliegue.
+\begin{tikzpicture}
+    \node[arq/servicio,text width=3cm,minimum height=2.6cm] (metricas) at (0,1.5)
+        {\textbf{Endpoints y exportadores}\\
+        Spark, ClickHouse, Keeper y HAProxy\\
+        JMX Kafka y StatsD Airflow\\
+        PostgreSQL, cAdvisor, Node Exporter y progreso streaming};
+    \node[arq/almacen,text width=2.5cm] (prom) at (4.5,1.5)
+        {\textbf{Prometheus}\\Recopilación cada 5 s\\Series temporales};
+    \node[arq/servicio,text width=2.25cm] (grafana) at (8.6,1.5)
+        {\textbf{Grafana}\\Paneles de salud\\Consultas y correlación};
+    \node[arq/servicio,text width=3cm] (logs) at (0,-2.5)
+        {\textbf{Registros Docker}\\Contenedores seleccionados\\por el filtro de Promtail};
+    \node[arq/servicio,text width=2.5cm] (promtail) at (4.5,-2.5)
+        {\textbf{Promtail}\\Lectura y etiquetado};
+    \node[arq/almacen,text width=2.25cm] (loki) at (8.6,-2.5)
+        {\textbf{Loki}\\Almacén de registros};
+    \draw[arq/flujo] (metricas) -- node[arq/rotulo,above] {HTTP} (prom);
+    \draw[arq/flujo] (prom) -- node[arq/rotulo,above] {PromQL} (grafana);
+    \draw[arq/flujo] (logs) -- (promtail);
+    \draw[arq/flujo] (promtail) -- node[arq/rotulo,above] {HTTP} (loki);
+    \draw[arq/flujo] (loki) -- node[arq/rotulo,right] {LogQL} (grafana);
+    \node[arq/nota-servicio] at (4.1,-4.2)
+        {Las flechas siguen el recorrido de los datos hasta los paneles.\\
+        Prometheus solicita las métricas; Promtail envía los registros.};
+\end{tikzpicture}

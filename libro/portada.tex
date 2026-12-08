@@ -1,0 +1,45 @@
+% Portada reutilizada en las dos páginas iniciales, sin cambiar el formato LNCS.
+% El escudo procede del PDF de referencia facilitado por el autor.
+\makeatletter
+\newcommand{\portadatesis}{%
+  \thispagestyle{empty}%
+  \null
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=0.5pt]
+      ([xshift=22mm,yshift=-18mm]current page.north west)
+      rectangle
+      ([xshift=-22mm,yshift=18mm]current page.south east);
+    \node[inner sep=0pt] at (current page.center) {%
+      \begin{minipage}[c][\dimexpr\paperheight-48mm\relax][s]
+        {\dimexpr\paperwidth-54mm\relax}
+        \centering
+        {\fontsize{24.88}{29}\selectfont\bfseries
+          Universidad Católica\\
+          \enquote{Nuestra Señora de la Asunción}\par}
+        \vspace{5mm}
+        {\fontsize{14.4}{19}\selectfont
+          Facultad de Ciencias y Tecnología\\
+          Departamento de Electrónica e Informática\par}
+        \vfill
+        \includegraphics[height=53mm]{figuras/portada/escudo-uc.png}\par
+        \vfill
+        {\fontsize{24.88}{29}\selectfont\bfseries\@title\par}
+        \vfill
+        {\fontsize{20.74}{25}\selectfont\bfseries\the\authorrunning\par}
+        \vfill
+        {\fontsize{14.4}{19}\selectfont
+          Proyecto Final de Carrera para optar por el título de\\
+          Ingeniero Informático\par}
+        \vfill
+        {\fontsize{14.4}{19}\selectfont
+          \textbf{Tutoras:}\\
+          D.Sc. Margarita Ruíz Olazar\\
+          Ph.D. Magalí González Toñanez\par}
+        \vfill
+        {\fontsize{14.4}{19}\selectfont Asunción, \@date\par}
+      \end{minipage}%
+    };
+  \end{tikzpicture}%
+  \clearpage
+}
+\makeatother

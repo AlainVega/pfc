@@ -1,0 +1,26 @@
+% Esquema del protocolo planificado: no representa una curva medida.
+\begin{tikzpicture}[
+    servicio/.style={arq/nodo,text width=2.4cm,inner sep=3pt,minimum height=1.85cm,font=\scriptsize},
+    fase/.style={arq/nodo,text width=2.1cm,inner sep=2.5pt,minimum height=1.3cm,font=\scriptsize},
+    flujo/.style={arq/flujo}
+]
+\node[servicio,fill=arqverde!8] (producer) at (0,0) {\textbf{Productor activo}\\500 vehículos\\cada 1 s\\50 agencias\\GPS y validaciones};
+\node[servicio] (kafka) at (3,0) {\textbf{Kafka}\\3 brokers\\Fallo: broker 2\\con liderazgo};
+\node[servicio] (spark) at (6,0) {\textbf{Spark}\\2 workers y Connect\\Fallo: worker 2\\o Connect};
+\node[servicio] (ch) at (9,0) {\textbf{ClickHouse}\\2 réplicas, HAProxy\\y Keeper\\Fallo: escritor activo};
+\draw[flujo] (producer) -- (kafka);
+\draw[flujo] (kafka) -- (spark);
+\draw[flujo] (spark) -- (ch);
+\node[font=\small,align=center] at (4.5,1.55) {Un solo componente detenido en cada ejecución};
+
+\node[fase] (warm) at (-.3,-2.6) {\textbf{Calentamiento}\\120 s\\antes de medir};
+\node[fase] (base) at (2.1,-2.6) {\textbf{Línea base}\\Medición\\0--300 s};
+\node[fase,draw=red!65!black,fill=red!5] (fault) at (4.5,-2.6) {\textbf{Inyección}\\Parar: 300 s\\Arrancar: 360 s};
+\node[fase] (after) at (6.9,-2.6) {\textbf{Seguimiento}\\Emisión\\hasta 600 s};
+\node[fase] (audit) at (9.3,-2.6) {\textbf{Cierre}\\Drenaje\\y auditoría};
+\draw[flujo] (warm) -- (base);
+\draw[flujo] (base) -- (fault);
+\draw[flujo] (fault) -- (after);
+\draw[flujo] (after) -- (audit);
+\node[font=\scriptsize,align=center,text width=11cm] at (4.5,-4) {El productor continúa durante la caída. Se conserva el checkpoint.\\Las órdenes planificadas no fijan la duración real de la interrupción.};
+\end{tikzpicture}

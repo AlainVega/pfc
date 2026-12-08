@@ -1,0 +1,28 @@
+% Estilos comunes de los diagramas vectoriales de arquitectura.
+\definecolor{arqazul}{RGB}{35,79,111}
+\definecolor{arqverde}{RGB}{44,100,82}
+\tikzset{
+    arq/nodo/.style={draw=arqazul, rounded corners=2pt, line width=.6pt,
+        fill=arqazul!5, align=center, text width=2.5cm,
+        minimum height=.9cm, inner sep=5pt, font=\small},
+    arq/dato/.style={arq/nodo, draw=arqverde, fill=arqverde!6},
+    arq/grupo/.style={draw=black!50, rounded corners=3pt, inner sep=9pt},
+    arq/flujo/.style={-{Stealth[length=2mm]}, line width=.7pt, draw=arqazul},
+    arq/control/.style={arq/flujo, dashed, draw=black!75},
+    arq/doble/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},
+        line width=.7pt, draw=arqazul},
+    arq/etiqueta/.style={font=\scriptsize, align=center, fill=white, inner sep=2pt},
+    arq/nota/.style={font=\small, align=center},
+    % Diagramas de servicios: tamaños explícitos para la clase del libro.
+    arq/servicio/.style={draw=arqazul,rounded corners=2pt,line width=.6pt,
+        fill=arqazul!4,align=center,text width=2.5cm,minimum height=.95cm,
+        inner sep=5pt,font=\sffamily\fontsize{8}{9.5}\selectfont},
+    arq/almacen/.style={arq/servicio,draw=arqverde,fill=arqverde!5},
+    arq/rotulo/.style={font=\sffamily\fontsize{7}{8.5}\selectfont,
+        align=center,fill=white,inner sep=2pt},
+    arq/titulo/.style={font=\sffamily\fontsize{8}{9.5}\selectfont\bfseries,
+        align=center},
+    arq/marco/.style={draw=black!50,line width=.5pt,rounded corners=3pt},
+    arq/nota-servicio/.style={font=\sffamily\fontsize{7.5}{9}\selectfont,
+        align=center,text width=10.7cm}
+}

@@ -1,0 +1,698 @@
+% !TeX root = resumen-libro.tex
+% Síntesis independiente del libro: máximo 15 páginas, incluidas las referencias.
+\documentclass[runningheads]{llncs}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{csquotes}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,ragged2e}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\input{arquitectura-estilos.tex}
+\usepackage[backend=biber,style=numeric,sorting=none,giveninits=true,
+    maxbibnames=3,isbn=false]{biblatex}
+\addbibresource{bibliografia.bib}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Síntesis: plataforma de monitoreo y analítica del transporte urbano en Asunción},
+    pdfauthor={Alain José Vega Zarza},pdfsubject={Resumen del Proyecto Final de Carrera}}
+\renewcommand*{\bibfont}{\normalfont\fontsize{8}{10}\selectfont}
+\AtBeginBibliography{\sloppy}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+\setlength{\bibitemsep}{2pt}
+% Evitar páginas dedicadas a una sola figura mediana, sin cambiar LNCS.
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.1}
+\renewcommand{\floatpagefraction}{.85}
+% Ajuste de márgenes para conservar el contenido completo dentro de 15 páginas.
+\setlength{\textwidth}{13.2cm}
+\addtolength{\oddsidemargin}{-.5cm}
+\addtolength{\evensidemargin}{-.5cm}
+\setlength{\textheight}{20.5cm}
+\addtolength{\topmargin}{-.6cm}
+\raggedbottom
+
+\begin{document}
+\title{Plataforma de monitoreo y analítica en tiempo real para el transporte urbano en Asunción}
+\subtitle{Síntesis del Proyecto Final de Carrera}
+\titlerunning{Monitoreo y analítica del transporte urbano en Asunción}
+\author{Alain José Vega Zarza}
+\authorrunning{Alain José Vega Zarza}
+\institute{Universidad Católica \enquote{Nuestra Señora de la Asunción}\\
+Facultad de Ciencias y Tecnología\\
+Tutoras: D.Sc. Margarita Ruíz Olazar y Ph.D. Magalí González Toñanez}
+\maketitle
+
+\section{Introducción}
+El transporte público urbano es esencial para la movilidad de la población y
+el acceso equitativo a la educación, la salud y el empleo~\cite{litman_accessibility}.
+En Asunción y su área metropolitana (AMA), su gestión enfrenta problemas de
+puntualidad, frecuencia, cobertura territorial y adecuación a la
+demanda~\cite{ine_movilidad_ama}.
+
+Entre las iniciativas para mejorar el servicio se encuentra el Sistema Nacional
+de Billetaje Electrónico (SNBE), iniciado con la Ley N.º~5230/2014 y reglamentado
+por el Decreto N.º~6912/2017. La ley designa al Viceministerio de Transporte
+(VMT) como autoridad de aplicación, exige una Central de Control y Monitoreo
+(CCM) y prevé obtener datos del servicio e información estadística para la
+planificación~\cite{ley_5230_cobro_electronico_pasaje,mopc_decreto_6912_2017}.
+El billetaje, implementado en 2019, genera registros electrónicos de pago de
+pasajes~\cite{tedic_snbe}.
+
+Las empresas operadoras instalan equipos del sistema de posicionamiento global
+(GPS) en los buses para registrar su ubicación. La Resolución GVMT N.º~65/2024
+exige transmitir información operativa al VMT cada 10~s mediante un intermediario
+de mensajes, en formato Protocol Buffers (Protobuf)~\cite{vmt_resolucion_65_2024}.
+Desde finales de 2023, la colaboración entre el Banco Mundial, Ualabee y el VMT
+impulsó la adopción de GTFS (\textit{General Transit Feed Specification}).
+En 2025 se lanzó la fase piloto de información de rutas y paradas en Google
+Maps; el VMT mantiene el conjunto GTFS \textit{Schedule}, que describe la oferta
+planificada~\cite{worldbank_vmt_gtfs,vmt_se_inicia_fase_piloto_de_itinerarios}.
+
+Estas iniciativas proporcionan ubicaciones, registros de validación e información
+de rutas, paradas y horarios. El prototipo integra estas fuentes para consultar
+la operación y conservar su historial. Se evalúa mediante buses simulados en un
+único equipo físico; no constituye una integración institucional en producción
+ni mide el cumplimiento real de las empresas de transporte.
+
+\section{Justificación y objetivos}
+\label{sec:res-objetivos}
+Las iniciativas de las autoridades aportan datos GPS, validaciones georreferenciadas e indicadores para el monitoreo del transporte~\cite{vmt_resolucion_65_2024,gvmt_resolucion_120_2025}. El PFC aborda la necesidad de una plataforma que integre esa información con GTFS y reúna procesamiento escalable, consulta histórica y observabilidad de los servicios. Esta integración busca facilitar la evaluación del desempeño y la toma de decisiones basadas en datos. La arquitectura también debe permitir incorporar modelos de aprendizaje automático (ML) sobre los datos y flujos disponibles; su desarrollo y evaluación quedan como extensión futura.
+
+El objetivo principal de este Proyecto Final de Carrera (PFC) es desarrollar una plataforma escalable de monitoreo y analítica en tiempo real\footnote{Técnicamente, un sistema en \enquote{tiempo real} debe garantizar respuestas dentro de límites temporales predefinidos (\textit{deadlines}). Se distingue entre sistemas de tiempo real estricto (\textit{hard real-time}), donde el incumplimiento de los plazos implica fallos críticos, y sistemas de tiempo real suave (\textit{soft real-time}), donde las demoras pueden ser toleradas en cierta medida. En el ámbito de la ingeniería de datos, el término suele utilizarse de manera más flexible para describir escenarios de baja latencia, comúnmente llamados \textit{near real-time} o \textit{nearline} \cite{designing_data_intensive_applications}.} para el transporte público, que integre datos GPS y del estándar GTFS y permita visualizar y analizar el estado operativo de las unidades en circulación.
+Los objetivos específicos son:
+\begin{itemize}
+    \item Analizar el estado actual del monitoreo del transporte público en Paraguay mediante la revisión de experiencias internacionales como referente comparativo.
+    \item Desarrollar una infraestructura de datos escalable basada en un intermediario de mensajes, un marco de herramientas de procesamiento (\textit{framework}) y una capa de persistencia que toma como entrada la ubicación GPS de cada unidad y el estándar GTFS.
+    \item Desarrollar un módulo de visualización interactiva y analítica en tiempo real.
+    \item Validar la plataforma mediante simulaciones controladas evaluando el rendimiento, la latencia y la tolerancia a fallos.
+\end{itemize}
+
+\section{Contexto y trabajos relacionados}
+La propuesta se sitúa en el contexto del monitoreo del transporte público en
+Paraguay. Las fuentes disponibles, el marco regulatorio y las experiencias
+regionales y académicas permiten delimitar su alcance.
+
+\subsection{Fuentes de datos y marco regulatorio}
+GTFS \textit{Schedule} (GTFS-ST) describe agencias, rutas, viajes, paradas,
+geometrías y calendarios mediante archivos tabulares distribuidos en un ZIP.
+Representa la oferta planificada; GTFS \textit{Realtime} (GTFS-RT) permite
+publicar actualizaciones operativas~\cite{gtfs_schedule_reference}.
+El trabajo utiliza geometrías y paradas municipales en GeoJSON; el portal de
+Asunción también ofrece cartografía en KMZ~\cite{dataset_itinerarios}.
+Las posiciones, validaciones, tarjetas y horarios de los ensayos son sintéticos.
+
+La Resolución GVMT N.º~120/2025 establece indicadores y parámetros de evaluación
+del servicio~\cite{gvmt_resolucion_120_2025}. Los memorándums VMT N.º~10/2019 y
+CID N.º~536/2022 documentan coordenadas de abordaje y el envío de transacciones
+desde las prestadoras del billetaje a la CCM~\cite{vmt_snbe_memorandum_10_2019,vmt_snbe_memorandum_536_2022}.
+Estos antecedentes respaldan la viabilidad del envío de eventos de validación.
+Sobre esa base, el PFC define su mensaje con información de la transacción y
+coordenadas, siguiendo el uso de Protobuf del GPS. Las normas no prescriben
+la combinación de tecnologías elegida ni acreditan su cumplimiento mediante
+este prototipo.
+
+\subsection{Contexto regional}
+En Brasil, Curitiba utiliza un centro de control operativo y seguimiento GPS
+para supervisar el transporte público~\cite{urbs_cco_curitiba}. En Argentina,
+SUBE incorporó en 2019 el monitoreo de colectivos mediante ubicaciones GPS y
+datos operativos para verificar frecuencias, paradas y
+recorridos~\cite{argentina_monitoreo_colectivos}. En Uruguay, Montevideo ofrece
+una API pública con posiciones de buses, tiempos estimados, paradas y datos
+GTFS~\cite{montevideo_api_transporte}. Estas experiencias vinculan la supervisión
+del servicio con la información al pasajero y sirven como antecedentes de
+integración y acceso a datos.
+
+\subsection{Trabajos relacionados y alcance del aporte}
+La revisión distingue seguimiento de vehículos, analítica del servicio y
+predicción (cuadro~\ref{tab:res-comparativa-papers}).
+
+\begin{table}[ht]
+\centering
+\caption{Comparación de trabajos relacionados con el PFC.}
+\label{tab:res-comparativa-papers}
+\scriptsize % Tamaño de fuente reducido para que quepa el volumen de texto
+\begin{tabularx}{\textwidth}{@{} >{\RaggedRight\arraybackslash}p{2cm} >{\Centering\arraybackslash}p{1.2cm} >{\RaggedRight\arraybackslash}X >{\RaggedRight\arraybackslash}X >{\RaggedRight\arraybackslash}X @{}}
+\toprule
+\textbf{Enfoque} & \textbf{Refs.} & \textbf{Resumen} & \textbf{Limitaciones} & \textbf{Fortalezas} \\ \midrule
+
+\textbf{Seguimiento de vehículos} & \cite{real_time_bus_tracking, smart_transit_bus_tracking} & Sistemas de seguimiento en tiempo real centrados en ubicación y tiempos de arribo. & Orientados solo al pasajero. No permiten análisis histórico, métricas de desempeño ni control de cumplimiento de rutas. & Visualización de posiciones GPS en mapas interactivos, técnicas de filtrado de datos georreferenciados. \\ \addlinespace
+
+\textbf{Analítica y visualización} & \cite{PubtraVis, MOBANA} & Plataformas para visualizar el funcionamiento de sistemas de transporte mediante paneles analíticos y mapas interactivos basados en datos GTFS. & Ausencia de herramientas de observabilidad en arquitecturas complejas. & Integración de múltiples fuentes de datos y uso de paneles para la gestión operativa. \\ \addlinespace
+
+\textbf{Predicción con ML} & \cite{predictive_analyis_ml_gtfs_data, dataset_for_congestion_prediction, unified_de_for_smart_mobility} & Aplicación de modelos de aprendizaje automático (SVM, árboles de decisión y RNN) a datos GTFS-ST y GTFS-RT para predicción de variables como retrasos, congestión y AQI. & Se centra exclusivamente en la predicción. No suele incluir seguimiento en tiempo real ni herramientas de analítica operativa integral. & Construcción de conjuntos de datos estructurados basados en GTFS, uso de métricas avanzadas de evaluación de modelos \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En el cuadro, ML designa aprendizaje automático; SVM, máquinas de vectores
+de soporte; RNN, redes neuronales recurrentes; y AQI, índice de calidad del aire.
+
+La propuesta se concentra en integrar fuentes, procesar expediciones,
+consultar históricos y medir el comportamiento del sistema. No pretende
+demostrar superioridad frente a plataformas institucionales no evaluadas.
+El diseño permite incorporar otras fuentes y modos de transporte, aunque
+su funcionamiento se comprobó únicamente para buses.
+La arquitectura permite incorporar entrenamiento e inferencia de modelos de
+aprendizaje automático sobre los datos y flujos disponibles. Estas funciones
+quedan como extensión futura; no se implementaron ni evaluaron.
+
+\FloatBarrier
+\section{Diseño de la solución}
+La plataforma integra GPS, validaciones y GTFS \textit{Schedule} mediante
+componentes con responsabilidades diferenciadas. Su diseño comprende el flujo
+de datos, los contratos de intercambio y los mecanismos de persistencia y
+recuperación.
+
+\subsection{Arquitectura y responsabilidades}
+La figura~\ref{fig:res-arquitectura} presenta el flujo general. Los productores
+envían GPS y validaciones a Kafka; Spark normaliza los eventos y calcula
+expediciones; ClickHouse almacena hechos y referencias; Grafana permite su
+consulta. Airflow carga el GTFS publicado por una API REST y administra las
+consultas de procesamiento. PostgreSQL conserva exclusivamente metadatos de
+Airflow. Docker Compose declara servicios, redes y montajes persistentes para
+reproducir el despliegue y separar responsabilidades, como paso previo a
+adoptar herramientas de orquestación de contenedores.
+
+\begin{figure}[htbp]
+\centering
+\input{arquitectura-flujos.tex}
+\caption{Arquitectura general. Las flechas representan datos, control y
+telemetría; los dos bloques Grafana corresponden al mismo servicio.}
+\label{fig:res-arquitectura}
+\end{figure}
+
+\paragraph{Kafka.}
+Tres nodos combinan funciones de \textit{broker} y controlador KRaft. La
+mayoría de dos controladores permite mantener el consenso de metadatos si
+cae uno; no se trata de una votación por cada evento recibido.
+Las particiones tienen factor de replicación tres. Con
+\texttt{min.insync.replicas=2} y \texttt{acks=all}, la escritura espera al
+conjunto de réplicas sincronizadas, que debe tener al menos dos
+miembros~\cite{apache_kafka_documentation}.
+Los clientes descubren los líderes directamente, sin un proxy intermedio.
+Kafka desacopla la emisión del procesamiento y conserva eventos para releerlos.
+
+\paragraph{Spark.}
+El despliegue Standalone tiene un \textit{master} y dos \textit{workers}, que
+alojan los ejecutores. El \textit{driver} reside en Spark Connect; Airflow
+actúa como cliente PySpark mediante gRPC~\cite{apache_spark_documentation}.
+Structured Streaming mantiene tres consultas independientes: GPS,
+validaciones y expediciones. Procesan microbatches y escriben mediante
+\texttt{foreachBatch}, con un punto de control persistente
+(\textit{checkpoint}) por consulta~\cite{apache_spark_streaming_guide}.
+El detector de expediciones utiliza un callback Python en Connect y
+conserva su estado de negocio en ClickHouse.
+
+\paragraph{ClickHouse.}
+Dos réplicas activas conservan datos analíticos; Keeper coordina la
+replicación~\cite{clickhouse_documentation}.
+Spark accede por HTTP y Grafana por el protocolo nativo, ambos mediante
+HAProxy. El proxy selecciona un nodo disponible, pero no certifica su
+actualización. Las consultas de streaming confirman la escritura local
+y replican de forma asíncrona: confirmar no significa que ambas copias
+ya permitan consultar el evento.
+
+\paragraph{Airflow y observabilidad.}
+Airflow separa API Server, DAG Processor, scheduler y triggerer.
+LocalExecutor ejecuta tareas como procesos del scheduler; PostgreSQL
+mantiene su estado. Los grafos acíclicos dirigidos (DAG) describen
+dependencias y reintentos, sin crear
+una tarea por evento~\cite{apache_airflow_documentation}.
+Prometheus recopila métricas de servicios y exportadores; Promtail envía
+registros a Loki. Grafana reúne analítica de transporte y salud técnica.
+Las trazas distribuidas desde el origen requieren instrumentar productores
+y consumidores y propagar contexto~\cite{opentelemetry_context_propagation}.
+Se dejaron fuera del alcance porque su incorporación debe coordinarse con
+los proveedores externos al VMT que desarrollan los productores institucionales.
+La configuración base conserva eventos Kafka siete días, métricas
+Prometheus quince y registros Loki quince. Kafka y Prometheus heredan
+estos periodos; Loki los fija explícitamente. Las políticas por tópico
+pueden sustituir la retención base de Kafka.
+
+\subsection{Contratos y modelo de datos}
+GPS y validaciones se serializan con Protobuf. El GPS incorpora vehículo,
+empresa, ruta, conductor, estado operativo, coordenadas y fecha UTC.
+La validación contiene once campos: \texttt{validation\_id},
+\texttt{card\_id}, \texttt{card\_type}, \texttt{identidad},
+\texttt{mean\_id}, \texttt{result}, \texttt{datetime},
+\texttt{latitude}, \texttt{longitude}, \texttt{route\_id} y
+\texttt{agency\_id}. La ubicación corresponde al mismo instante
+\texttt{datetime}; la empresa operadora se distingue del emisor de tarjeta.
+El mensaje ya proporciona posición, ruta y agencia, por lo que no necesita
+asociarse con un GPS de otro flujo.
+
+Cada hecho conserva tópico, partición y offset de Kafka para auditar su
+identidad, además de la versión GTFS y tiempos con precisión de milisegundos.
+La base productiva \texttt{transit} agrupa referencias, hechos, expediciones,
+estado incremental y vistas de consulta (figura~\ref{fig:res-modelo}).
+Las vistas seleccionan versiones vigentes; las filas físicas de una tabla
+con reemplazo no equivalen necesariamente a entidades lógicas distintas.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+ entidad/.style={arq/almacen,text width=4.7cm,minimum height=1.25cm},
+ union/.style={arq/rotulo,font=\sffamily\scriptsize}]
+\node[entidad] (gtfs) at (0,0)
+ {\textbf{Catálogo GTFS versionado}\\
+ agencias, rutas, viajes, paradas, geometrías\\\texttt{feed\_version}};
+\node[entidad] (hechos) at (6.2,0)
+ {\textbf{Hechos}\\\texttt{fact\_vehicle\_positions}\\
+ \texttt{fact\_fare\_validations}};
+\node[entidad] (runs) at (0,-3.1)
+ {\textbf{Expediciones}\\\texttt{service\_runs}\\
+ \texttt{run\_id}, inicio, cierre y versión};
+\node[entidad] (estado) at (6.2,-3.1)
+ {\textbf{Estado y eventos tardíos}\\\texttt{service\_run\_state}\\
+ \texttt{service\_run\_late\_events}};
+\draw[arq/flujo] (gtfs) -- node[union,above] {versión\\y ruta} (hechos);
+\draw[arq/flujo] (gtfs) -- node[union] {\texttt{feed\_version}\\
+ \texttt{route\_id} / \texttt{trip\_id}} (runs);
+\draw[arq/control] (hechos.south west) -- node[union] {vehículo, ruta, versión\\
+ e intervalo temporal} (runs.north east);
+\draw[arq/flujo] (estado) -- node[union,above] {\texttt{run\_id}} (runs);
+\draw[arq/control] (hechos) -- node[union] {GPS: tópico,\\partición y offset} (estado);
+\end{tikzpicture}
+\caption{Modelo lógico resumido de \texttt{transit}. Se agrupan tablas por
+responsabilidad; las flechas describen relaciones de consulta y procesamiento,
+no restricciones de clave foránea. La asociación de una validación con una
+expedición exige una única candidata compatible.}
+\label{fig:res-modelo}
+\end{figure}
+
+Para datos reales se propone exigir al emisor un identificador de tarjeta
+enmascarado antes del envío. Un seudónimo estable permitiría relacionar
+validaciones sin recibir el identificador directo; no garantizaría por sí
+solo anonimato de horarios y ubicaciones. Si el emisor no pudiera hacerlo,
+sería necesario implementar un adaptador anterior a Kafka. Transformar el
+identificador únicamente en Spark dejaría el original en el registro de
+mensajes. El prototipo utiliza tarjetas sintéticas y no incluye ese adaptador.
+
+\subsection{Persistencia y recuperación}
+Los datos y checkpoints se conservan en almacenamiento persistente.
+Para el despliegue se recomienda SSD: un HDD puede prolongar las esperas de
+entrada y salida y retrasar la persistencia de los eventos.
+Las consultas leen Kafka de forma independiente, por lo que
+pueden recuperar eventos pendientes mientras sigan dentro de la retención.
+
+Los dos ejecutores Spark caben en el worker superviviente. Si cae Connect,
+las consultas se interrumpen y Airflow debe relanzarlas con sus checkpoints.
+Ante una conexión fallida a ClickHouse, los clientes aplican reintentos
+acotados que conservan el bloque serializado y su token de deduplicación.
+Esto no cubre cualquier reejecución completa de una tarea: los checkpoints
+y \texttt{foreachBatch} no garantizan por sí solos una única escritura
+en un destino externo~\cite{apache_spark_streaming_guide}.
+Keeper, HAProxy, Connect, el disco y el anfitrión siguen siendo puntos
+individuales de fallo. La replicación asíncrona tampoco garantiza preservar
+una escritura si se destruye el escritor antes de copiarla.
+
+\section{Implementación}
+La implementación conecta la generación de datos simulados y la carga del GTFS
+con su procesamiento y consulta. Los productores y los trabajos orquestados
+permiten ejecutar estos flujos de forma reproducible.
+
+\subsection{Generación de datos, GTFS e ingesta}
+El productor distribuye la flota total entre las 50 agencias y asigna rutas
+de forma determinista. Cada vehículo envía un GPS y una validación por
+intervalo, con coordenadas y referencias coherentes. Los envíos se escalonan
+para evitar una ráfaga simultánea; se registran semilla, frecuencia e
+identificador de ejecución. Cada sentido dura 360~s: cambiar el intervalo
+modifica el muestreo, no la duración del recorrido. Se incluyen salida y
+llegada; el cambio entre cabeceras no simula un trayecto adicional.
+
+El generador GTFS combina las geometrías y paradas con horarios sintéticos,
+valida el ZIP y lo publica por una API REST. El DAG de carga calcula su
+huella y conserva una versión identificable en ClickHouse. Evita repetir
+una carga idéntica, rechaza reutilizar una versión con contenido distinto
+y exige ambas copias antes de publicar el feed. Cambiarlo requiere detener
+los streams y tratar explícitamente el estado ligado a la versión anterior.
+
+El productor publica en \texttt{ubicaciones\_gps\_protobuf} y
+\texttt{validaciones}, usando el vehículo como clave, idempotencia del
+productor y confirmación de las réplicas sincronizadas. Los lanzadores
+comprueban el GTFS activo e impiden productores simultáneos.
+
+\subsection{Procesamiento de eventos}
+GPS y validaciones utilizan triggers de 250~ms. Spark deserializa, normaliza
+columnas, conserva la identidad Kafka y añade contexto de servicio y versión
+GTFS. El callback escribe en ClickHouse mediante Arrow para preservar
+precisión temporal. El trigger indica cuándo se intenta iniciar un lote;
+no es una garantía de latencia de extremo a extremo.
+
+Las validaciones utilizan directamente la posición y referencias de su
+mensaje. Cuando esos campos están incompletos o fuera de rango, conservan
+el evento con contexto nulo. No mantienen un join entre streams GPS y
+validaciones.
+
+\subsection{Detección incremental de expediciones}
+La tercera consulta consume GPS con un trigger de 1~s. Una expedición es
+un recorrido observado en un sentido, distinto del viaje planificado GTFS.
+Para publicarla se requieren al menos dos posiciones, una inicial a no más
+de 150~m de la cabecera, avance superior al 5\,\% de la geometría y distancia
+máxima a esta de 250~m. Debe existir un único sentido candidato; el
+\texttt{trip\_id} solo se asigna ante un viaje GTFS compatible único.
+Son reglas del prototipo, pendientes de calibración con datos reales.
+
+\begin{figure}[htbp]
+\centering
+\input{detector-expediciones-diagrama.tex}
+\caption{Detección y estado incremental por vehículo. La ventana de 60~s
+se mide en tiempo del evento y permite correcciones sin esperar para
+publicar.}
+\label{fig:res-detector}
+\end{figure}
+
+Con salida y avance suficientes se publica una expedición abierta.
+La llegada exige proximidad a la cabecera opuesta y al final de la geometría;
+el cierre admite hasta 120~s de gracia, recortables por una nueva salida.
+Sin GPS durante más de diez minutos, se cierra por inactividad. Un cambio
+de ruta o conductor separa los grupos evaluados.
+
+El estado conserva un resumen del pasado y las posiciones de los últimos
+60~s respecto del mayor tiempo recibido (figura~\ref{fig:res-detector}).
+Un GPS tardío dentro de esa ventana permite recalcular el tramo reciente;
+si modifica la identidad provisional, se anula la versión anterior y se
+publica la nueva. Los anteriores al corte se conservan y registran para
+reconciliación histórica, sin reabrir automáticamente todo el pasado.
+Primero se escriben expediciones modificadas y después estado, sin una
+transacción entre tablas. El checkpoint conserva el avance de consumo;
+ClickHouse mantiene el estado de negocio.
+
+\subsection{Orquestación e interfaces}
+Los DAG inician y detienen consultas, registran sus checkpoints y conservan
+el perfil habilitado. Un heartbeat cada minuto busca consultas ausentes
+y las relanza cuando Connect está disponible; su frecuencia no garantiza
+recuperación en un minuto. Los ensayos emplean productores, DAG y servicios
+operativos; un controlador adicional mide, audita e inyecta fallos.
+
+Grafana ofrece filtros de periodo, empresa y vehículo, mapas, trayectorias,
+expediciones y validaciones. La figura~\ref{fig:res-mapa} muestra posiciones
+y concentración de validaciones; el mapa de calor cuenta eventos, no
+personas únicas ni ocupación a bordo. Los paneles técnicos reúnen métricas
+y logs; las interfaces de Airflow, Spark y Kafka UI permiten inspeccionar
+ejecuciones, recursos y tópicos. Los dashboards se conservan en el
+repositorio y admiten edición desde Grafana.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/interfaces/grafana-transporte.png}
+\caption{Grafana durante 1.000 vehículos/1~s: posiciones de 1.000 buses de
+50 empresas y mapa de calor de validaciones simuladas. Ventana histórica
+del 14/11/2026, 11:40--11:50 UTC; no representa demanda real.}
+\label{fig:res-mapa}
+\end{figure}
+
+\section{Resultados}
+Las simulaciones controladas permiten evaluar la carga procesada, la latencia y
+el comportamiento ante fallos. Los resultados se acompañan de comprobaciones
+de integridad y mediciones de recursos para interpretar el funcionamiento de
+la plataforma.
+
+\subsection{Entorno y escenarios}
+Todas las pruebas presentadas parten de la arquitectura descrita; en las de
+fallos se detiene y recupera un componente. La ronda de rendimiento del
+14/11/2026 empleó un Ryzen 5~5600X con 32~GB de RAM, Docker Desktop y WSL~2,
+con datos y checkpoints en SSD. Spark~4.1.1 utilizó dos ejecutores de dos núcleos y
+2~GiB de heap cada uno y un driver de 2~GiB. Esas asignaciones no incluyen
+toda la memoria de JVM y Python. El anfitrión compartía recursos con otras
+aplicaciones; no era un equipo dedicado.
+
+Se cruzaron tres flotas y dos frecuencias (cuadro~\ref{tab:res-cargas}).
+Todas incluyeron 50 agencias y un GPS más una validación por intervalo
+y vehículo. Los 10~s corresponden a la periodicidad normativa del GPS;
+1~s representa una carga diez veces más frecuente. Igualar la frecuencia
+de validaciones es una decisión del ensayo, no una exigencia normativa.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Escenarios: una ejecución por fila, 120~s de calentamiento,
+3.600~s de medición y drenaje posterior. Se cuentan ambos flujos.}
+\label{tab:res-cargas}
+\begin{tabular}{rrrr}
+\toprule
+Vehículos & Intervalo (s) & Eventos/s & Eventos medidos \\
+\midrule
+100 & 10 & 20 & 72.000 \\
+500 & 10 & 100 & 360.000 \\
+1.000 & 10 & 200 & 720.000 \\
+100 & 1 & 200 & 720.000 \\
+500 & 1 & 1.000 & 3.600.000 \\
+1.000 & 1 & 2.000 & 7.200.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La hora medida permite observar miles de ciclos, variación de recursos y
+acumulación de pendientes; no demuestra estabilidad indefinida. Los 120~s
+excluyen la inicialización inmediata, sin acreditar por sí solos régimen
+estable. Una ejecución por condición no permite estimar variabilidad entre
+repeticiones ni construir intervalos de confianza.
+
+Los fallos se ensayaron por separado (figura~\ref{fig:res-protocolo-fallos})
+con 500 vehículos/1~s, 120~s de
+calentamiento y 600~s de medición. Se solicitó detener un componente en
+el segundo 300 y arrancarlo en el 360, manteniendo la emisión. Diez minutos
+permiten observar antes, durante y después de la intervención, pero no
+estimar disponibilidad anual. Se registraron tiempos efectivos porque
+Docker puede demorar la parada y desplazar el arranque.
+
+\begin{figure}[htbp]
+\centering
+\input{evaluacion-fallos-protocolo.tex}
+\caption{Procedimiento de los ensayos de fallos. Se interviene un componente
+por ejecución y el productor continúa enviando eventos. Al finalizar la
+emisión se permite el drenaje y se auditan los datos.}
+\label{fig:res-protocolo-fallos}
+\end{figure}
+
+\subsection{Métricas y auditoría}
+El rendimiento compara emisión, acuses Kafka y persistencia, sus tasas y
+pendientes. La auditoría cruza tópico, partición y offset para detectar
+faltantes, inesperados y duplicados físicos. Las expediciones se contrastan
+campo por campo con una referencia batch al mismo instante de cierre.
+La latencia principal es
+\[
+L = t_{\mathrm{fin\ exitoso\ del\ callback\ de\ escritura}} - t_{\mathrm{evento}}.
+\]
+El tiempo del evento es el campo \texttt{datetime}, asignado por el productor
+al generar el mensaje, justo antes de serializarlo y enviarlo a Kafka.
+Corresponde a la emisión de la posición GPS o a la generación de la validación
+simulada, por lo que la medición incluye la serialización y el envío.
+Se calcula por evento, excluyendo calentamiento. p50, p95 y p99 son los
+valores no superados por el 50, 95 y 99\,\% de los eventos; no se promedian
+percentiles de lotes. La confirmación corresponde al escritor, no a la
+visibilidad simultánea en ambas réplicas ni al refresco de Grafana.
+\texttt{stored\_at} se asigna dentro de ClickHouse y
+\texttt{processed\_at} durante el procesamiento: ninguno sustituye el
+fin exitoso del callback.
+
+CPU y RAM se muestrean aproximadamente cada 10~s y se suman por captura,
+incluyendo productores y observabilidad. Un 100\,\% de CPU equivale a un
+núcleo lógico; la RAM es la reportada por Docker, no la memoria reservada
+ni el total de Windows. El drenaje mide desde el fin observado de emisión
+hasta comprobar atraso cero. Recuperación, integridad y continuidad se
+evalúan separadamente: recuperar datos después de una caída no demuestra
+que el procesamiento haya continuado durante ella.
+
+\subsection{Rendimiento, latencia e integridad}
+El cuadro~\ref{tab:res-latencias} presenta los seis escenarios de R1.
+Cada hora presenta correlación completa y ninguna latencia negativa.
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Latencia evento--confirmación en milisegundos. Cada fila representa
+una hora medida; no se seleccionan mínimos entre repeticiones.}
+\label{tab:res-latencias}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{GPS} & \multicolumn{3}{c}{Validaciones} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Carga & p50 & p95 & p99 & p50 & p95 & p99 \\
+\midrule
+100/10 s & 452 & 1.021 & 1.998 & 493 & 1.065 & 2.053 \\
+500/10 s & 412 & 1.102 & 2.904 & 454 & 1.140 & 2.998 \\
+1.000/10 s & 403 & 805 & 1.689 & 442 & 857 & 1.805 \\
+100/1 s & 398 & 748 & 1.518 & 436 & 810 & 1.603 \\
+500/1 s & 404 & 1.011 & 2.396 & 445 & 1.091 & 2.490 \\
+1.000/1 s & 417 & 1.845 & 3.882 & 463 & 2.009 & 4.052 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En 1.000/1~s se confirmaron aproximadamente 2.000 eventos/s: 3.600.000
+GPS y otras tantas validaciones en la hora medida, o 3.720.000 por flujo
+incluyendo calentamiento. No se encontraron faltantes ni duplicados; las
+11.000 expediciones coincidieron con el comparador batch al mismo instante
+de cierre. Ambas réplicas presentaron iguales conteos y huellas al finalizar
+la sincronización. Los p50 fueron 417 y 463~ms; los p99, 3.882 y 4.052~ms,
+para GPS y validaciones.
+
+Durante el calentamiento de esa ejecución hubo un retroceso de reloj
+cercano a 0,766~s y 391 correlaciones negativas de validaciones. La hora
+medida no presentó esas anomalías ni huecos de correlación. El auditor
+inicial comparó las últimas 1.000 expediciones con otra referencia temporal;
+la revisión con igual instante verificó las 11.000. Se conservaron la
+incidencia y la revisión, sin alterar las marcas de los eventos.
+
+\subsection{Uso de recursos}
+Cada escenario conserva 360 muestras completas durante la medición.
+El cuadro~\ref{tab:res-recursos} presenta totales de contenedores; sus
+máximos no son sumas de máximos individuales tomados en momentos distintos.
+Entre escenarios se reinició Connect y se retiraron mensajes Kafka ya
+consumidos, restaurando la retención; esos mantenimientos no ocurrieron
+dentro de las ventanas medidas.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Recursos totales muestreados. CPU en núcleos lógicos equivalentes;
+RAM en GiB. Se excluyen Windows y sobrecarga externa de WSL/Docker.}
+\label{tab:res-recursos}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{CPU} & \multicolumn{2}{c}{RAM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Carga & Media & Máxima & Media & Máxima \\
+\midrule
+100/10 s & 4,93 & 7,83 & 15,52 & 16,76 \\
+500/10 s & 5,69 & 8,25 & 15,85 & 17,07 \\
+1.000/10 s & 5,84 & 8,65 & 15,79 & 17,00 \\
+100/1 s & 6,13 & 8,51 & 15,96 & 17,08 \\
+500/1 s & 6,09 & 9,23 & 15,47 & 17,42 \\
+1.000/1 s & 6,25 & 9,12 & 15,83 & 16,76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En 1.000/1~s la media fue de 6,25 núcleos lógicos y 15,83~GiB.
+La figura~\ref{fig:res-recursos} ilustra el diagnóstico por contenedor en
+Grafana. La CPU usa una tasa de cinco minutos y la memoria muestra RSS,
+con caché separada; no sustituye el muestreo Docker del cuadro.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/interfaces/grafana-plataforma.png}
+\caption{CPU, memoria residente y caché por contenedor en Grafana durante
+1.000/1~s, 14/11/2026, 10:50:04--11:50:04 UTC. Fuente: cAdvisor y Prometheus.
+Las series apiladas muestran su suma.}
+\label{fig:res-recursos}
+\end{figure}
+
+\subsection{Tolerancia a fallos}
+El cuadro~\ref{tab:res-fallos} reúne las pruebas de Kafka y worker Spark
+identificadas como TF1, de Spark Connect como TF2 y de ClickHouse como TF3.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Resultado comprobado por componente y ejecución.}
+\label{tab:res-fallos}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2.25cm}>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Caso & Resultado \\
+\midrule
+Kafka (TF1) & Emisión completa, datos íntegros y expediciones correctas. \\
+\addlinespace
+Worker (TF1) & El superviviente absorbió los ejecutores. Datos íntegros,
+expediciones correctas y cobertura temporal completa. \\
+\addlinespace
+ClickHouse (TF3) & Las tres consultas continuaron sin relanzamiento durante
+la caída del escritor. Datos íntegros y réplicas sincronizadas al cierre. \\
+\addlinespace
+Connect (TF2) & Airflow recuperó las consultas con los mismos checkpoints
+y datos íntegros. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En las cuatro ejecuciones completas se confirmaron 360.000
+GPS y otras tantas validaciones incluyendo calentamiento. La auditoría
+final no detectó faltantes ni duplicados y las 1.000 expediciones coincidieron
+con la referencia batch.
+
+\paragraph{Kafka.}
+Se detuvo el broker con liderazgo y se mantuvieron los otros dos.
+El productor completó la emisión sin errores y la auditoría posterior
+confirmó la integridad de los datos.
+
+\paragraph{Worker Spark.}
+El worker superviviente alojó los ejecutores y continuó procesando.
+Las 73 observaciones no registraron errores ni huecos; el drenaje se
+completó 15,44~s después del fin observado de la emisión.
+
+\paragraph{ClickHouse.}
+Al detener el escritor, HAProxy dirigió las nuevas conexiones al nodo
+restante. Durante los 42,322~s entre la detención efectiva y la solicitud
+de arranque finalizaron 144 lotes GPS, 133 de validaciones y 21 de
+expediciones, sin relanzar consultas. Las réplicas quedaron sincronizadas
+al cierre. Los p99 fueron 2,077 y 2,149~s para GPS y validaciones,
+con cobertura completa de 300.000 eventos medidos por flujo.
+
+\paragraph{Spark Connect.}
+La parada interrumpió las consultas mientras el productor continuaba
+enviando eventos. El cierre tardó 138,36~s y el arranque se solicitó en
+el segundo 438,90, en lugar del 360 previsto. Airflow recuperó las consultas
+con los mismos checkpoints. El drenaje se comprobó 152~s después del fin
+observado de la emisión.
+
+\subsection{Discusión y limitaciones}
+Las medianas de ambos flujos fueron inferiores a 500~ms.
+En la mayor carga, p95 fue 1,845~s
+para GPS y 2,009~s para validaciones; p99 alcanzó aproximadamente cuatro
+segundos. Existe una cola de latencia relevante aunque la tasa de eventos
+se sostenga. Reducir el trigger no elimina esperas de planificación,
+cálculo, escritura o almacenamiento.
+
+Los percentiles no aumentaron uniformemente con la flota. Una observación
+por condición sobre recursos compartidos no permite atribuir esas
+variaciones a un componente ni aislar el costo de la replicación.
+La concordancia final de ClickHouse verifica el estado al cierre, no
+la demora de visibilidad en cada réplica. Los umbrales del detector y
+los recorridos sintéticos tampoco representan variabilidad real del servicio.
+
+Las caídas de contenedores no equivalen a pérdida del disco, del anfitrión
+o de energía. La replicación asíncrona puede dejar una copia atrasada
+al cambiar de nodo.
+
+\section{Conclusiones}
+El trabajo implementó un prototipo reproducible que integra GPS,
+validaciones georreferenciadas y GTFS para consulta histórica y seguimiento
+operativo. La detección incremental publica expediciones provisionales y
+admite correcciones recientes sin conservar toda la trayectoria en su estado.
+La observabilidad reúne métricas y registros, y Grafana permite consultar
+los resultados y la salud técnica. La arquitectura admite incorporar
+entrenamiento e inferencia de modelos de ML como extensión futura.
+
+Con dos réplicas ClickHouse activas se procesaron aproximadamente 2.000
+eventos/s durante una hora, sin faltantes ni duplicados en la auditoría de
+esa ejecución. Los p50 fueron 417 y 463~ms y los p99, 3,882 y 4,052~s
+para GPS y validaciones, respectivamente. Estos resultados respaldan
+procesamiento de baja latencia bajo la carga ensayada.
+
+En las cuatro pruebas de fallos se conservaron los eventos auditados y las
+expediciones coincidieron con la referencia batch. El worker superviviente
+asumió los ejecutores y ClickHouse mantuvo las consultas activas al detener
+el escritor. En Spark Connect, Airflow recuperó las consultas desde sus
+checkpoints y se procesaron los eventos acumulados.
+
+\subsection{Trabajos futuros}
+
+Las extensiones siguientes ampliarían el prototipo, en distintas vertientes.
+Se proponen una cola de eventos no procesables (DLQ), un registro de esquemas
+para evolucionar Protobuf y una API pública de consulta, tomando Montevideo
+como antecedente~\cite{montevideo_api_transporte}. También se plantea generar
+GTFS Realtime, comenzando por posiciones y conservando correspondencia con
+GTFS Schedule~\cite{gtfs_realtime_reference}.
+Un despliegue en equipos independientes permitiría evaluar fallos físicos;
+estimación de ocupación, alertas y asistencia de consulta requerirían modelos,
+datos y validaciones adicionales.
+
+\FloatBarrier
+\printbibliography[heading=bibintoc,title={Referencias}]
+\end{document}

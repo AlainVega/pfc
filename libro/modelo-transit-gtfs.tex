@@ -1,0 +1,40 @@
+\begin{tikzpicture}[
+    entidad/.style={draw=arqazul,rounded corners=2pt,fill=arqazul!4,
+        text width=2.3cm,inner sep=5pt,align=left,
+        font=\fontsize{7}{8.5}\selectfont},
+    clave/.style={font=\ttfamily\fontsize{6.5}{8}\selectfont,
+        fill=white,inner sep=2pt,align=center},
+    relacion/.style={-{Stealth[length=1.8mm]},draw=arqazul,line width=.65pt}
+]
+\node[entidad] (feed) at (0,0) {\textbf{\textsf{feed\_info}}\\
+    \texttt{feed\_version}\\\texttt{is\_active}\\\texttt{loaded\_at}};
+\node[entidad] (agency) at (4.5,0) {\textbf{\textsf{agency}}\\
+    \texttt{agency\_id}\\\texttt{agency\_name}};
+\node[entidad] (routes) at (9,0) {\textbf{\textsf{routes}}\\
+    \texttt{route\_id}\\\texttt{agency\_id}\\\texttt{route\_color}\\\texttt{route\_type}};
+\node[entidad] (calendar) at (0,-3.2) {\textbf{\textsf{calendar}}\\
+    \texttt{service\_id}\\Días y vigencia};
+\node[entidad] (trips) at (4.5,-3.2) {\textbf{\textsf{trips}}\\
+    \texttt{trip\_id}\\\texttt{route\_id}\\\texttt{service\_id}\\\texttt{shape\_id}\\\texttt{direction\_id}};
+\node[entidad] (shapes) at (9,-3.2) {\textbf{\textsf{shapes}}\\
+    \texttt{shape\_id}\\\texttt{shape\_pt\_sequence}\\\texttt{shape\_pt\_lat}\\\texttt{shape\_pt\_lon}};
+\node[entidad] (dates) at (0,-6.4) {\textbf{\textsf{calendar\_dates}}\\
+    \texttt{service\_id}\\\texttt{date}\\\texttt{exception\_type}};
+\node[entidad] (times) at (4.5,-6.4) {\textbf{\textsf{stop\_times}}\\
+    \texttt{trip\_id}\\\texttt{stop\_sequence}\\\texttt{stop\_id}\\\texttt{arrival\_time}\\\texttt{departure\_time}};
+\node[entidad] (freq) at (9,-6.4) {\textbf{\textsf{frequencies}}\\
+    \texttt{trip\_id}\\\texttt{start\_time}\\\texttt{end\_time}\\\texttt{headway\_secs}};
+\node[entidad] (stops) at (4.5,-9.4) {\textbf{\textsf{stops}}\\
+    \texttt{stop\_id}\\\texttt{stop\_name}\\\texttt{stop\_lat}\\\texttt{stop\_lon}};
+
+% Salvo el enlace desde feed_info, cada clave se combina con feed_version.
+\draw[relacion] (feed) -- node[clave,above] {feed\_version} (agency);
+\draw[relacion] (agency) -- node[clave,above] {agency\_id} (routes);
+\draw[relacion] (routes.south west) -- node[clave] {route\_id} (trips.north east);
+\draw[relacion] (calendar) -- node[clave,above] {service\_id} (trips);
+\draw[relacion] (shapes) -- node[clave,above] {shape\_id} (trips);
+\draw[relacion] (dates.north east) -- node[clave] {service\_id} (trips.south west);
+\draw[relacion] (trips) -- node[clave,right] {trip\_id} (times);
+\draw[relacion] (trips.south east) -- node[clave] {trip\_id} (freq.north west);
+\draw[relacion] (stops) -- node[clave,right] {stop\_id} (times);
+\end{tikzpicture}

@@ -1,0 +1,38 @@
+% Topología con dos réplicas utilizada en rendimiento y en el ensayo de fallo.
+\begin{tikzpicture}
+    \node[arq/servicio,text width=2.15cm] (spark) at (0,2.3)
+        {\textbf{Spark}\\Lectura y escritura};
+    \node[arq/servicio,text width=2.15cm] (airflow) at (4.1,2.3)
+        {\textbf{Airflow}\\Carga batch};
+    \node[arq/servicio,text width=2.15cm] (grafana) at (8.2,2.3)
+        {\textbf{Grafana}\\Consultas};
+    \node[arq/servicio,text width=3.6cm] (proxy) at (4.1,0)
+        {\textbf{HAProxy}\\\texttt{clickhouse-proxy}\\Conexión a una réplica disponible};
+    \draw[arq/marco] (-.4,-2.35) rectangle (8.6,-4.55);
+    \node[arq/almacen,text width=2.65cm] (ch1) at (1.6,-3.2)
+        {\textbf{clickhouse-replica-1}\\Réplica 1\\Base \texttt{transit}};
+    \node[arq/almacen,text width=2.65cm] (ch2) at (6.6,-3.2)
+        {\textbf{clickhouse-replica-2}\\Réplica 2\\Base \texttt{transit}};
+    \node[arq/rotulo] at (4.1,-4.25) {Un shard: el mismo conjunto de datos};
+    \node[arq/servicio,text width=3.5cm] (keeper) at (4.1,-6.1)
+        {\textbf{clickhouse-keeper}\\Una instancia\\Metadatos y coordinación};
+    \draw[arq/flujo] (spark.south) -- node[arq/rotulo,right] {HTTP\\8123}
+        (0,.3) -- ([yshift=.3cm]proxy.west);
+    \draw[arq/flujo] (airflow) -- node[arq/rotulo,right] {HTTP\\8123} (proxy);
+    \draw[arq/flujo] (grafana.south) -- node[arq/rotulo,left] {Nativo / TCP\\9000}
+        (8.2,.3) -- ([yshift=.3cm]proxy.east);
+    \draw[arq/flujo] (proxy.south) -- (4.1,-1.5)
+        -- node[arq/rotulo,below] {HTTP 8123\\Nativo 9000} (1.6,-1.5) -- (ch1.north);
+    \draw[arq/flujo] (4.1,-1.5)
+        -- node[arq/rotulo,below] {HTTP 8123\\Nativo 9000} (6.6,-1.5) -- (ch2.north);
+    \draw[arq/doble] (ch1) -- node[arq/rotulo,above] {HTTP 9009}
+        node[arq/rotulo,below] {replicación\\asíncrona} (ch2);
+    \draw[arq/doble,dashed] (ch1.south) --
+        node[arq/rotulo,left] {ZooKeeper\\TCP 9181} (keeper.north west);
+    \draw[arq/doble,dashed] (ch2.south) --
+        node[arq/rotulo,right] {ZooKeeper\\TCP 9181} (keeper.north east);
+    \node[arq/nota-servicio] at (4.1,-7.65)
+        {Dos réplicas activas en rendimiento; una se detiene temporalmente en el ensayo de fallo.\\
+        Puertos internos. Keeper ofrece el protocolo ZooKeeper; no transporta las filas.\\
+        Keeper y HAProxy son instancias únicas. El proxy no comprueba frescura de los datos.};
+\end{tikzpicture}

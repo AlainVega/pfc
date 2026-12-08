@@ -1,0 +1,29 @@
+% La tarea de Airflow es cliente; el driver y los callbacks viven en Connect.
+\begin{tikzpicture}
+    \node[arq/servicio,text width=2.6cm,minimum height=1.5cm] (cliente) at (0,0)
+        {\textbf{Tarea de Airflow}\\Cliente PySpark\\API DataFrame};
+    \draw[arq/marco] (4.35,1.5) rectangle (10.7,-5.15);
+    \node[arq/titulo] at (6.85,1.18) {Contenedor spark-connect};
+    \node[arq/servicio,text width=3.2cm] (grpc) at (6.85,0)
+        {\textbf{Endpoint Spark Connect}\\Recepción gRPC};
+    \node[arq/servicio,text width=3.2cm] (driver) at (6.85,-2.1)
+        {\textbf{Driver JVM}\\Planificación y ejecución Spark};
+    \node[arq/servicio,text width=3.2cm] (python) at (6.85,-4.2)
+        {\textbf{Proceso Python}\\Callback \texttt{foreachBatch}};
+    \node[arq/servicio,text width=2.6cm] (ejecutores) at (0,-2.1)
+        {\textbf{Ejecutores}\\En los workers Spark};
+    \draw[arq/flujo] ([yshift=.28cm]cliente.east)
+        -- node[arq/rotulo,above] {gRPC / TCP 15002\\Planes Protobuf} ([yshift=.28cm]grpc.west);
+    \draw[arq/flujo] ([yshift=-.28cm]grpc.west)
+        -- node[arq/rotulo,below] {gRPC / TCP 15002\\Resultados Arrow} ([yshift=-.28cm]cliente.east);
+    \draw[arq/flujo] (grpc) -- node[arq/rotulo,right] {Llamada interna\\en la JVM} (driver);
+    \draw[arq/doble] (driver) -- node[arq/rotulo,above] {RPC Spark / TCP\\tareas / resultados} (ejecutores);
+    \draw[arq/doble] (driver) -- node[arq/rotulo,right] {Socket local (IPC)\\invocación / respuesta} (python);
+    \draw[arq/doble] (python.east) -- (10,-4.2)
+        -- node[arq/rotulo,rotate=90,below] {gRPC local / TCP 15002\\operaciones DataFrame}
+        (10,0) -- (grpc.east);
+    \node[arq/nota-servicio] at (4.6,-6.05)
+        {El servidor mantiene las consultas iniciadas después de finalizar la tarea de Airflow.\\
+        gRPC usa HTTP/2; Protobuf y Arrow son formatos de los mensajes y resultados.\\
+        El Protobuf de Connect es independiente del contrato de eventos en Kafka.};
+\end{tikzpicture}

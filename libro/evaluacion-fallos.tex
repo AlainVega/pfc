@@ -1,0 +1,61 @@
+\subsubsection{Secuencia de la prueba.}
+Durante la prueba de la figura~\ref{fig:protocolo-fallos}, el productor mantiene la
+emisión mientras se detiene un único componente. Se observan el funcionamiento de
+los nodos restantes y la recuperación del componente intervenido. Al finalizar la
+emisión se permite el drenaje y se auditan los datos. En las cuatro ejecuciones
+completas representadas se confirmaron 360.000 GPS y 360.000 validaciones,
+incluido el calentamiento. La auditoría final no encontró faltantes ni duplicados
+y las 1.000 expediciones coincidieron con la referencia \textit{batch}; las
+diferencias entre casos corresponden a continuidad, demoras y cobertura de
+observación.
+
+\begin{figure}[htbp]
+    \centering
+    \input{evaluacion-fallos-protocolo.tex}
+    \caption[Protocolo de pruebas de tolerancia a fallos]{Protocolo planificado de las pruebas de fallos. Cada caso afecta a un solo componente; el productor permanece activo durante los 120~s de calentamiento y los 600~s medidos. Esquema sin escala temporal.}
+    \label{fig:protocolo-fallos}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{Comportamiento observado por componente.}
+Los tiempos siguientes se expresan respecto del inicio de la medición de cada prueba.
+
+\paragraph{Kafka: conservación de los datos.}
+Se detuvo \texttt{kafka-broker-2}, que tenía liderazgo, manteniendo los otros
+dos \textit{brokers}. La parada tardó 20,36~s y la orden de arranque terminó en el
+segundo 431,72 de medición. El productor completó la emisión sin errores y la
+auditoría posterior confirmó la integridad de los datos.
+
+\paragraph{\textit{Worker} Spark: reasignación de ejecutores.}
+Al detener \texttt{spark-worker-2}, el \textit{worker} superviviente alojó los ejecutores
+y continuó el procesamiento. La orden de arranque del \textit{worker} intervenido terminó
+en el segundo 487,08. En el segundo 599,16 se obtuvo la primera muestra posterior
+al arranque con las tres consultas activas y atraso cero.
+Las 73 observaciones no registraron errores ni huecos. El drenaje se completó
+15,44~s después del fin observado de la emisión.
+
+\paragraph{ClickHouse: continuidad durante la caída de una réplica.}
+Se detuvo el escritor \texttt{clickhouse-2}, entiéndase
+\texttt{clickhouse-replica-2} en el diagrama de arquitectura;
+HAProxy dirigió las nuevas conexiones al nodo restante y ninguna consulta
+necesitó relanzarse.
+
+Entre la detención efectiva y la solicitud de arranque transcurrieron
+42,322~s. En esa ventana finalizaron 144 lotes GPS, 133 de validaciones y
+21 de expediciones; cada consulta mantuvo una sola ejecución. Hubo 73
+observaciones sin errores ni huecos, y las réplicas se verificaron sincronizadas
+al cierre. El p99 de confirmación fue 2,077~s para GPS y 2,149~s para
+validaciones, con cobertura completa de 300.000 eventos medidos por flujo.
+
+\paragraph{Spark Connect: recuperación desde \textit{checkpoints} durante el drenaje.}
+La detención de Connect interrumpió las consultas alojadas en su \textit{driver}.
+El productor continuó enviando eventos a Kafka. El cierre de Connect tardó
+138,36~s: la solicitud de arranque se desplazó del
+segundo 360 previsto al 438,90 y terminó en el 546,10.
+
+El \textit{heartbeat} de Airflow recuperó las consultas automáticamente con los
+mismos \textit{checkpoints}. En el segundo 750,45 se registró la primera muestra
+posterior al arranque con las tres consultas activas y atraso cero:
+311,62~s después de la detención efectiva y
+204,35~s después de completar la orden de arranque. La emisión ya había
+terminado; el drenaje se comprobó 152~s después del fin observado de la emisión.

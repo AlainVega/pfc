@@ -1,0 +1,105 @@
+% Desarrollo de la arquitectura, incluido dentro de Diseño de la solución.
+\FloatBarrier
+\subsubsection{Kafka: intermediación y consenso.}
+\label{sec:arquitectura-kafka}
+Cada uno de los tres nodos Kafka combina dos funciones: el \textit{broker} almacena y sirve eventos, y el controlador participa en la administración de los metadatos del clúster mediante KRaft. Esta combinación reduce el número de procesos del prototipo; la documentación recomienda separar las funciones en despliegues críticos para aislar sus recursos y mantenimiento~\cite{apache_kafka_documentation}.
+
+La elección de tres nodos permite conservar una mayoría de dos controladores cuando uno deja de responder. Raft es un algoritmo de consenso: elige un líder y mantiene un registro acordado mediante mayorías~\cite{raft_consensus}. Con dos controladores se necesitarían ambos votos y no se toleraría la pérdida de uno; con tres se tolera una caída, pero no dos. En KRaft este consenso corresponde a los metadatos, como la composición del clúster y el liderazgo de las particiones~\cite{apache_kafka_documentation}. Este consenso no supone una votación de los \textit{brokers} por cada evento GPS o de validación recibido.
+
+Los datos siguen otro mecanismo. Cada partición tiene un líder y copias en los demás \textit{brokers}; las réplicas al día forman el conjunto ISR (\textit{in-sync replicas}). Se configura un factor de replicación de tres, \texttt{min.insync.replicas=2} y \texttt{acks=all}: el productor espera a las réplicas que integran el ISR, con al menos dos para aceptar la escritura~\cite{apache_kafka_documentation}. Por ello, tres copias pueden sostener la pérdida de un \textit{broker} si las dos restantes están sincronizadas. Los clientes descubren los líderes a partir de la lista de \textit{brokers} iniciales y se comunican directamente con ellos; no necesitan HAProxy. La figura~\ref{fig:arquitectura-kafka} distingue el consenso de metadatos de la replicación de eventos en los tres nodos combinados del prototipo. La retención de los eventos se detalla en la sección~\ref{sec:retencion}.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-kafka.tex}
+    \caption[Arquitectura de Kafka]{Kafka en el prototipo: tres contenedores con funciones de \textit{broker} y controlador. Las líneas representan las dos clases de intercambio, sin fijar un líder ni enumerar todas las conexiones de red~\cite{apache_kafka_kip500,apache_kafka_documentation}.}
+    \label{fig:arquitectura-kafka}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{Spark: recursos, \textit{driver} y acceso mediante Connect.}
+\label{sec:arquitectura-spark}
+Spark se despliega en modo \textit{Standalone}, con un \textit{master} y dos \textit{workers}. El \textit{master} asigna recursos a las aplicaciones; cada \textit{worker} inicia y supervisa ejecutores, que realizan las tareas de lectura y transformación. El \textit{driver} mantiene la aplicación, planifica sus trabajos y distribuye tareas entre los ejecutores~\cite{apache_spark_documentation}. Un \textit{worker} no equivale a una consulta: los ejecutores disponibles atienden tareas de los distintos flujos.
+
+El \textit{driver} se ejecuta en el contenedor \texttt{spark-connect}. Las tareas de Airflow actúan como clientes PySpark y envían planes de consulta mediante gRPC, un protocolo de llamadas remotas. Spark Connect recibe esos planes y los incorpora al motor de ejecución~\cite{apache_spark_documentation}. Esta separación permite que Airflow lance y supervise las consultas sin alojar el \textit{driver} dentro de una tarea del orquestador. La figura~\ref{fig:arquitectura-spark} presenta los componentes del clúster; la figura~\ref{fig:arquitectura-connect}, la comunicación entre cliente y servidor Connect.
+
+Cada \textit{worker} anuncia cuatro núcleos y 4~GiB para ejecutores. La aplicación configura dos ejecutores, de dos núcleos y 2~GiB cada uno; el \textit{driver} dispone de 2~GiB. Habitualmente se distribuye un ejecutor por \textit{worker}, pero ambos caben en el superviviente ante una caída. Esa reserva permite recuperar capacidad de ejecución; no asegura que el reparto vuelva automáticamente al estado inicial cuando regresa el \textit{worker}. El \textit{master} y Connect siguen siendo instancias únicas.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-spark.tex}
+    \caption[Arquitectura de Spark Standalone]{Clúster Spark Standalone del prototipo, con el \textit{driver} en Spark Connect y el reparto nominal de ejecutores entre dos \textit{workers}. Las líneas discontinuas representan gestión de recursos; las continuas, comunicación con el cliente y ejecución~\cite{apache_spark_documentation}.}
+    \label{fig:arquitectura-spark}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-connect.tex}
+    \caption[Integración de Airflow con Spark Connect]{Separación entre la tarea cliente de Airflow y los procesos del servidor Spark Connect. El \textit{callback} Python se ejecuta del lado del servidor~\cite{apache_spark_documentation}.}
+    \label{fig:arquitectura-connect}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{Structured Streaming: consultas y puntos de control.}
+\label{sec:arquitectura-streaming}
+La aplicación mantiene tres consultas de Structured Streaming: GPS, validaciones y expediciones. La figura~\ref{fig:arquitectura-streaming} ilustra el modelo incremental de entrada, consulta y salida. Cada consulta toma un conjunto de eventos de Kafka, lo procesa como un pequeño lote y ejecuta su salida mediante \texttt{foreachBatch}. El intervalo del \textit{trigger} determina cuándo puede comenzar otro lote; si el procesamiento dura más, el intervalo no constituye una garantía de latencia~\cite{apache_spark_streaming_guide}. Los valores adoptados se describen en la implementación.
+
+GPS y validaciones normalizan sus mensajes y escriben hechos mediante el conector ClickHouse. La validación ya incorpora ubicación, ruta y agencia, por lo que no espera un cruce con el flujo GPS. Expediciones consume GPS de manera independiente y actualiza un estado de negocio por vehículo en una función Python del lado de Spark Connect. Ese estado se persiste en ClickHouse.
+
+Cada consulta conserva un \textit{checkpoint} independiente en almacenamiento persistente con su avance y los lotes completados. Si una ejecución se interrumpe antes de registrar la finalización, puede repetirse su escritura. \texttt{foreachBatch} ofrece por defecto semántica de al menos una vez; conseguir una sola escritura lógica requiere idempotencia en la salida~\cite{apache_spark_streaming_guide}. Los \textit{checkpoints}, por sí solos, no garantizan ausencia de duplicados en ClickHouse.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-streaming.tex}
+    \caption[Consultas de Structured Streaming]{Consultas Structured Streaming implementadas, sus intervalos y sus destinos. Expediciones lee y actualiza el estado en ClickHouse; cada consulta conserva un \textit{checkpoint} independiente~\cite{apache_spark_streaming_guide}.}
+    \label{fig:arquitectura-streaming}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{Airflow: planificación y ciclo de vida de los flujos.}
+\label{sec:arquitectura-airflow}
+Airflow separa la interpretación de los DAG, la planificación y la ejecución. El DAG Processor lee el código y registra su representación; el \textit{scheduler} evalúa horarios y dependencias, y entrega las tareas al ejecutor. El API Server ofrece la interfaz web y las API, incluida la utilizada por las tareas para comunicar su estado. PostgreSQL conserva los metadatos del orquestador~\cite{apache_airflow_documentation}.
+
+Se utiliza \texttt{LocalExecutor}: las tareas se ejecutan como procesos en el contenedor del \textit{scheduler}~\cite{apache_airflow_documentation}. No hay \textit{workers} Celery ni una cola Kafka para repartir tareas de Airflow. El \textit{triggerer} también está desplegado y atiende esperas de operadores diferibles; no es el mecanismo que programa los \textit{microbatches} de Spark~\cite{apache_airflow_documentation}. La figura~\ref{fig:arquitectura-airflow} muestra los componentes desplegados y sitúa los procesos de tareas dentro del \textit{scheduler}.
+
+Los DAG descargan y cargan GTFS, inician o detienen consultas y comprueban su continuidad. Una vez iniciadas, las consultas de transporte permanecen en Spark Connect; Airflow no ejecuta una tarea por evento. El DAG de \textit{heartbeat} consulta cada minuto los perfiles habilitados y solicita recuperar consultas ausentes. Si Connect está detenido, primero debe volver a estar disponible: el \textit{heartbeat} relanza consultas, no sustituye el arranque del contenedor.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-airflow.tex}
+    \caption[Arquitectura de Airflow]{Arquitectura Airflow del prototipo con LocalExecutor. Se representan las conexiones principales de planificación, metadatos y ejecución; los eventos de transporte se procesan en Spark~\cite{apache_airflow_documentation}.}
+    \label{fig:arquitectura-airflow}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{ClickHouse: acceso, réplicas y coordinación.}
+\label{sec:arquitectura-clickhouse}
+El almacenamiento define un \textit{shard} con dos réplicas: cada nodo conserva una copia del mismo conjunto de datos, sin dividirlo entre servidores. La figura~\ref{fig:arquitectura-clickhouse} representa esta topología con HAProxy y el único Keeper del prototipo, tomando como referencia el modelo de replicación de ClickHouse~\cite{clickhouse_documentation}.
+
+La base \texttt{transit} usa el motor \texttt{Replicated} para propagar las definiciones de tablas y vistas. La replicación de filas utiliza \texttt{ReplicatedMergeTree} y su variante con reemplazo de versiones. El motor de base replica metadatos; solo las tablas con motor replicado generan copias de sus datos~\cite{clickhouse_documentation}.
+
+Keeper coordina metadatos y el registro de replicación mediante Raft; los bloques de datos se transfieren entre servidores ClickHouse~\cite{clickhouse_documentation}. El único Keeper es un punto de fallo. Su consenso y la cantidad de réplicas de datos que confirman una escritura son mecanismos diferentes.
+
+HAProxy ofrece el destino estable \texttt{clickhouse-proxy}: Spark y Airflow acceden por HTTP; Grafana, por el protocolo nativo. Selecciona un nodo disponible y mantiene afinidad con él. Ante un fallo, los clientes restablecen conexiones y reintentan. El \textit{proxy} comprueba disponibilidad, pero no el grado de actualización de los datos. La replicación es asíncrona~\cite{clickhouse_documentation}: los \textit{streams} confirman la escritura local sin exigir la segunda copia; la carga GTFS exige ambas antes de activar la versión. Esto favorece la continuidad y la baja latencia, con riesgo de leer estado atrasado tras una conmutación.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-clickhouse.tex}
+    \caption[Arquitectura de ClickHouse y replicación]{Acceso a ClickHouse con ambas réplicas habilitadas. HAProxy dirige conexiones; los servidores intercambian datos y Keeper coordina metadatos~\cite{clickhouse_documentation}.}
+    \label{fig:arquitectura-clickhouse}
+\end{figure}
+
+\FloatBarrier
+\subsubsection{Observabilidad: métricas, registros y consulta.}
+\label{sec:arquitectura-observabilidad}
+La observabilidad combina métricas y registros. Prometheus consulta periódicamente puntos de acceso HTTP y conserva series temporales de métricas~\cite{prometheus_documentation}. La figura~\ref{fig:arquitectura-observabilidad} representa los exportadores, Prometheus, Promtail, Loki y Grafana del despliegue. Prometheus recopila datos cada cinco segundos de JMX de Kafka, los puntos de acceso de Spark, ClickHouse, Keeper y HAProxy, los exportadores de PostgreSQL y del progreso de \textit{streaming}, StatsD de Airflow, cAdvisor para contenedores y Node Exporter para el anfitrión Linux.
+
+Promtail descubre los contenedores incluidos en su configuración, etiqueta sus registros y los envía a Loki. Grafana consulta las métricas con PromQL y los registros con LogQL para relacionar cambios de rendimiento con errores del mismo periodo~\cite{grafana_loki_documentation}. Esta vía de diagnóstico no interviene en la confirmación de cada evento de transporte.
+
+Grafana consulta además ClickHouse mediante HAProxy para los mapas, indicadores de transporte y resultados experimentales. Los paneles de evaluación utilizan mediciones persistidas por el controlador de pruebas, incluidas las muestras de recursos por contenedor; no deben confundirse con la frecuencia de recopilación de Prometheus. Las trazas distribuidas desde el origen requieren instrumentar productores y consumidores y propagar contexto, por ejemplo mediante el encabezado \texttt{traceparent}, que contiene el identificador de traza (\texttt{trace\_id})~\cite{opentelemetry_context_propagation}. Se dejaron fuera del alcance porque su incorporación debe coordinarse con los proveedores externos al VMT que desarrollan los productores institucionales.
+
+\begin{figure}[htbp]
+    \centering
+    \input{arquitectura-observabilidad.tex}
+    \caption[Arquitectura de observabilidad]{Recorridos de métricas y registros hasta Grafana. Se agrupan los puntos de acceso y los exportadores configurados; Promtail recopila únicamente los contenedores incluidos en su filtro~\cite{prometheus_documentation,grafana_loki_documentation}.}
+    \label{fig:arquitectura-observabilidad}
+\end{figure}

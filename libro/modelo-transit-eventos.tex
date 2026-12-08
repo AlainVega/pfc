@@ -1,0 +1,62 @@
+\begin{tikzpicture}[
+    entidad/.style={draw=arqverde,rounded corners=2pt,fill=arqverde!4,
+        text width=4.3cm,inner sep=5pt,align=left,font=\scriptsize},
+    contexto/.style={entidad,draw=black!45,fill=black!3},
+    relacion/.style={-{Stealth[length=1.8mm]},draw=arqverde,line width=.65pt},
+    calculada/.style={relacion,dashed},
+    nota/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}
+]
+\node[entidad] (drivers) at (0,0) {\textbf{\textsf{ref\_drivers}}\\
+    \texttt{agency\_id}, \texttt{driver\_id}\\\texttt{active}, \texttt{updated\_at}};
+\node[entidad] (vehicles) at (6,0) {\textbf{\textsf{ref\_vehicles}}\\
+    \texttt{agency\_id}, \texttt{vehicle\_id}\\\texttt{active}, \texttt{updated\_at}};
+\node[entidad] (gps) at (0,-2.7) {\textbf{\textsf{fact\_vehicle\_positions}}\\
+    \texttt{broker\_topic}, \texttt{broker\_partition}, \texttt{broker\_offset}\\
+    \texttt{agency\_id}, \texttt{vehicle\_id}, \texttt{driver\_id}\\
+    \texttt{feed\_version}, \texttt{route\_id}, \texttt{event\_time}\\
+    \texttt{latitude}, \texttt{longitude}, \texttt{stored\_at}};
+\node[entidad] (validations) at (6,-2.7) {\textbf{\textsf{fact\_fare\_validations}}\\
+    \texttt{broker\_topic}, \texttt{broker\_partition}, \texttt{broker\_offset}\\
+    \texttt{validation\_id}, \texttt{card\_id}, \texttt{vehicle\_id}\\
+    \texttt{feed\_version}, \texttt{route\_id}, \texttt{agency\_id}\\
+    \texttt{event\_time}, \texttt{position\_source}\\
+    \texttt{vehicle\_latitude}, \texttt{vehicle\_longitude}};
+\node[entidad] (runs) at (0,-6.5) {\textbf{\textsf{service\_runs}}\\
+    \texttt{run\_id}, \texttt{vehicle\_id}, \texttt{driver\_id}\\
+    \texttt{feed\_version}, \texttt{route\_id}, \texttt{trip\_id}\\
+    \texttt{started\_at}, \texttt{ended\_at}\\
+    \texttt{is\_deleted}, \texttt{updated\_at}};
+\node[entidad] (state) at (6,-6.5) {\textbf{\textsf{service\_run\_state}}\\
+    \texttt{vehicle\_id}, \texttt{run\_id}\\
+    \texttt{feed\_version}, \texttt{route\_id}, \texttt{trip\_id}\\
+    \texttt{position\_context}, \texttt{last\_event\_time}\\
+    \texttt{next\_check\_at}, \texttt{updated\_at}};
+\node[entidad] (late) at (0,-9.3) {\textbf{\textsf{service\_run\_late\_events}}\\
+    \texttt{broker\_topic}, \texttt{broker\_partition}, \texttt{broker\_offset}\\
+    \texttt{vehicle\_id}, \texttt{event\_time}\\
+    \texttt{reason}, \texttt{recorded\_at}};
+\node[contexto] (gtfs) at (6,-9.3) {\textbf{Referencia al catálogo GTFS}\\
+    \texttt{routes}: \texttt{feed\_version}, \texttt{route\_id}\\
+    \texttt{trips}: \texttt{feed\_version}, \texttt{trip\_id}\\
+    Tablas de la figura~\ref{fig:modelo-gtfs}.};
+
+\draw[relacion] (drivers) -- node[nota] {\texttt{agency\_id}\\\texttt{driver\_id}} (gps);
+\draw[relacion] (vehicles) -- node[nota] {\texttt{agency\_id}\\\texttt{vehicle\_id}} (validations);
+\draw[relacion] (vehicles.south west) --
+    node[nota] {\texttt{agency\_id}\\\texttt{vehicle\_id}} (gps.north east);
+\draw[calculada] (gps) -- node[nota] {\texttt{vehicle\_id}\\\texttt{route\_id}\\
+    \texttt{feed\_version}\\intervalo temporal} (runs);
+\draw[calculada] (validations.south west) --
+    node[nota] {\texttt{vehicle\_id}\\\texttt{route\_id}\\
+    \texttt{feed\_version}\\intervalo temporal} (runs.north east);
+\draw[relacion] (state) -- node[nota,above] {\texttt{run\_id}} (runs);
+\draw[relacion] (late.west) -- (-3.1,-9.3) --
+    node[nota,rotate=90] {\texttt{broker\_topic}, \texttt{broker\_partition}, \texttt{broker\_offset}}
+    (-3.1,-2.7) -- (gps.west);
+\draw[relacion] (gtfs.north west) --
+    node[nota] {\texttt{feed\_version}\\\texttt{route\_id} / \texttt{trip\_id}} (runs.south east);
+\node[nota,text width=10.7cm] at (2.7,-10.9)
+    {Intervalo: \texttt{started\_at} $\leq$ \texttt{event\_time} $<$ \texttt{ended\_at};
+    si el cierre es nulo, no hay límite superior.\\
+    Las vistas usan la versión GTFS resuelta y exigen una única expedición candidata.};
+\end{tikzpicture}

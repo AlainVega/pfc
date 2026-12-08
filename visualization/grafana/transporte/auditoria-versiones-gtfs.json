@@ -1,0 +1,501 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Compara volumen, vigencia y cobertura estructural de las versiones GTFS cargadas.\n\nEl selector de versión afecta a los paneles de rutas/viajes en selección y presencia entre versiones; los demás comparan el catálogo completo.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Versiones cargadas",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(feed_version) FROM transit.feed_info FINAL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Versiones activas",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf(is_active) FROM transit.feed_info FINAL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Rutas en selección",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(route_id) FROM transit.routes WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Cuenta identificadores de ruta distintos en la selección. Si dos versiones reutilizan un identificador, cuenta una sola vez."
+    },
+    {
+      "id": 4,
+      "title": "Viajes en selección",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(trip_id) FROM transit.trips WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Rutas por versión",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT feed_version AS version, uniqExact(route_id) AS rutas FROM transit.routes GROUP BY version ORDER BY rutas DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Viajes por versión",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT feed_version AS version, uniqExact(trip_id) AS viajes FROM transit.trips GROUP BY version ORDER BY viajes DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Comparación estructural de versiones",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT f.feed_version AS version, f.activa, f.vigencia_desde, f.vigencia_hasta, a.empresas, r.rutas, t.viajes, s.paradas, sh.geometrias FROM (SELECT feed_version, argMax(is_active, loaded_at) AS activa, argMax(feed_start_date, loaded_at) AS vigencia_desde, argMax(feed_end_date, loaded_at) AS vigencia_hasta FROM transit.feed_info GROUP BY feed_version) f LEFT JOIN (SELECT feed_version, uniqExact(agency_id) AS empresas FROM transit.agency GROUP BY feed_version) a USING (feed_version) LEFT JOIN (SELECT feed_version, uniqExact(route_id) AS rutas FROM transit.routes GROUP BY feed_version) r USING (feed_version) LEFT JOIN (SELECT feed_version, uniqExact(trip_id) AS viajes FROM transit.trips GROUP BY feed_version) t USING (feed_version) LEFT JOIN (SELECT feed_version, uniqExact(stop_id) AS paradas FROM transit.stop_times WHERE stop_id IS NOT NULL GROUP BY feed_version) s USING (feed_version) LEFT JOIN (SELECT feed_version, uniqExact(shape_id) AS geometrias FROM transit.shapes GROUP BY feed_version) sh USING (feed_version) ORDER BY version",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Compara todas las versiones cargadas. El selector solo afecta a los paneles de rutas/viajes en selección y presencia entre versiones."
+    },
+    {
+      "id": 8,
+      "title": "Rutas y presencia entre versiones seleccionadas",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT route_id AS ruta, groupUniqArray(feed_version) AS versiones, uniqExact(feed_version) AS cantidad_versiones, any(route_short_name) AS linea, any(route_long_name) AS descripcion FROM transit.routes WHERE feed_version IN (${version_gtfs:sqlstring}) GROUP BY ruta ORDER BY cantidad_versiones ASC, ruta",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    }
+  ],
+  "refresh": "10m",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "version_gtfs",
+        "label": "Versiones GTFS",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT feed_version FROM transit.feed_info FINAL ORDER BY loaded_at DESC",
+        "query": "SELECT feed_version FROM transit.feed_info FINAL ORDER BY loaded_at DESC",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "Elige versiones GTFS cargadas, no un período temporal. Seleccionar varias puede agrupar identificadores repetidos entre versiones; revisar el alcance de cada panel."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Auditoría de versiones GTFS",
+  "uid": "transporte-auditoria-versiones-gtfs",
+  "version": 1,
+  "weekStart": "monday"
+}

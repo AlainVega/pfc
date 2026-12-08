@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package operation;
+
+import "google/protobuf/timestamp.proto";
+
+message Validation {
+
+  enum CardType {
+    GENERAL       = 0;
+    ESTUDIANTE    = 1;
+    DISCAPACITADO = 2;
+  }
+
+  enum ValidationResult {
+    APROBADO                       = 0;
+    RECHAZADO_FONDOS_INSUFICIENTES = 1;
+    RECHAZADO_TARJETA_BLOQUEADA    = 2;
+    ERROR_DE_LECTURA               = 3;
+    TRASBORDO                      = 4;
+  }
+
+  string validation_id               = 1; // UUID del evento de validación
+  string card_id                     = 2; // Identificador de la tarjeta
+  CardType card_type                 = 3; // Tipo de tarjeta
+  int32  identidad                   = 4; // Emisor de la tarjeta: JAHA = 1, MAS = 2 (convención del simulador)
+  string mean_id                     = 5; // Identificador del vehículo
+  ValidationResult result            = 6; // Resultado de la validacion
+  google.protobuf.Timestamp datetime = 7; // Fecha y hora UTC en que ocurrió la validación (event_time)
+  // Contexto opcional recibido en origen; ausente en el contrato histórico.
+  optional double latitude = 8;
+  optional double longitude = 9;
+  string route_id = 10;
+  string agency_id = 11;
+  // Campo retirado del ensayo inicial; no reutilizar su número ni nombre.
+  reserved 12;
+  reserved "position_datetime";
+}

@@ -1,0 +1,303 @@
+{
+  "description": "Última posición de los vehículos y concentración reciente de validaciones.",
+  "editable": true,
+  "id": null,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Una fila por vehículo en todo el histórico. El conteo de validaciones es acumulado; este panel no usa el período seleccionado. La antigüedad se calcula respecto del reloj actual.",
+      "gridPos": {
+        "h": 16,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "basemap": {
+          "config": {
+            "server": "custom",
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA",
+            "showLabels": true,
+            "theme": "auto"
+          },
+          "name": "Layer 0",
+          "type": "esri-xyz",
+          "noRepeat": false,
+          "opacity": 1
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#5794F2"
+                },
+                "opacity": 0.8,
+                "rotation": {
+                  "fixed": 0
+                },
+                "size": {
+                  "fixed": 8
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "text": {
+                  "field": "vehicle_id"
+                }
+              },
+              "tooltip": {
+                "mode": "details"
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Vehículos",
+            "type": "markers"
+          }
+        ],
+        "view": {
+          "id": "coords",
+          "lat": -25.3,
+          "lon": -57.6,
+          "zoom": 11
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "rawSql": "SELECT vehicle_id, latitude, longitude, route_id, agency_id, current_speed, validations_total, last_event_time, seconds_since_last_event FROM transit.vw_vehicle_status SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Última posición conocida y validaciones acumuladas",
+      "type": "geomap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 16,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "basemap": {
+          "config": {
+            "server": "custom",
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA",
+            "showLabels": true,
+            "theme": "auto"
+          },
+          "name": "Layer 0",
+          "type": "esri-xyz",
+          "noRepeat": false,
+          "opacity": 1
+        },
+        "layers": [
+          {
+            "config": {
+              "blur": 15,
+              "opacity": 0.7,
+              "radius": 25,
+              "weight": {
+                "field": "weight"
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Validaciones",
+            "type": "heatmap"
+          }
+        ],
+        "view": {
+          "id": "coords",
+          "lat": -25.3,
+          "lon": -57.6,
+          "zoom": 11
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "rawSql": "SELECT latitude, longitude, sum(validations) AS weight FROM (SELECT round(vehicle_latitude,3) AS latitude,round(vehicle_longitude,3) AS longitude,count() AS validations FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE vehicle_latitude IS NOT NULL AND vehicle_longitude IS NOT NULL GROUP BY latitude,longitude) GROUP BY latitude, longitude SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Densidad histórica de validaciones",
+      "type": "geomap",
+      "description": "Agrupa validaciones con GPS asociado en celdas de coordenadas redondeadas a tres decimales. Es una concentración de eventos del período, no una medición de pasajeros presentes ni coordenadas exactas de abordaje."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "GPS recibido en tiempo de evento durante los últimos 120 segundos respecto del reloj actual; independiente del período seleccionado.",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "rawSql": "SELECT uniqExact(vehicle_id) AS activos FROM transit.vw_vehicle_status WHERE seconds_since_last_event <= 120 SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Vehículos activos",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "rawSql": "SELECT count() AS validaciones FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Validaciones en el período",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Velocidad de vehículos con última posición de hace 120 segundos o menos; no es una media del período histórico.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocitykmh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "rawSql": "SELECT round(avg(current_speed), 1) AS velocidad_promedio FROM transit.vw_vehicle_status WHERE seconds_since_last_event <= 120 SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Velocidad promedio actual",
+      "type": "stat"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": [
+    "transporte",
+    "operativo",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Transporte - Operación en vivo",
+  "uid": "transporte-operativo",
+  "version": 0
+}

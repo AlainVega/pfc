@@ -1,0 +1,560 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Diferencias entre marcas temporales de los eventos persistidos, seleccionados por tiempo de evento. No mide latencia hasta la pantalla ni tiempo exclusivo de ejecución de Spark; interpretar reenvíos, datos simulados y relojes antes de comparar resultados.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Evento → registro GPS P95",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(dateDiff('millisecond', event_time, stored_at)) FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 2,
+      "title": "Timestamp Kafka → registro GPS P95",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(dateDiff('millisecond', received_at, stored_at)) FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 3,
+      "title": "Evento → registro validación P95",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(dateDiff('millisecond', event_time, stored_at)) FROM transit.fact_fare_validations FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 4,
+      "title": "Timestamp Kafka → registro validación P95",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(dateDiff('millisecond', received_at, stored_at)) FROM transit.fact_fare_validations FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 5,
+      "title": "Diferencias medias entre marcas GPS",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, avgOrNull(dateDiff('millisecond', event_time, received_at)) AS evento_kafka, avgOrNull(dateDiff('millisecond', received_at, processed_at)) AS kafka_marca_spark, avgOrNull(dateDiff('millisecond', processed_at, stored_at)) AS marca_spark_clickhouse FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 6,
+      "title": "Percentiles evento → registro GPS",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, quantileExactOrNull(0.5)(dateDiff('millisecond', event_time, stored_at)) AS p50, quantileExactOrNull(0.95)(dateDiff('millisecond', event_time, stored_at)) AS p95, quantileExactOrNull(0.99)(dateDiff('millisecond', event_time, stored_at)) AS p99 FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 7,
+      "title": "Diferencias medias entre marcas de validación",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, avgOrNull(dateDiff('millisecond', event_time, received_at)) AS evento_kafka, avgOrNull(dateDiff('millisecond', received_at, processed_at)) AS kafka_marca_spark, avgOrNull(dateDiff('millisecond', processed_at, stored_at)) AS marca_spark_clickhouse FROM transit.fact_fare_validations FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    },
+    {
+      "id": 8,
+      "title": "Eventos registrados, por hora del evento",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT time, fuente, count() AS eventos FROM (SELECT $__timeInterval(event_time) AS time, 'GPS' AS fuente FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) UNION ALL SELECT $__timeInterval(event_time) AS time, 'Validaciones' AS fuente FROM transit.fact_fare_validations FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to})) GROUP BY time, fuente ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Cuenta eventos lógicos actualmente persistidos, agrupados por event_time. No es la tasa de inserción por stored_at ni una medida de tráfico instantáneo."
+    },
+    {
+      "id": 9,
+      "title": "Eventos con mayor diferencia evento → registro",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT fuente, vehicle_id AS vehiculo, event_time AS evento, received_at AS timestamp_kafka, processed_at AS marca_spark, stored_at AS registro_clickhouse, dateDiff('millisecond', event_time, stored_at) AS latencia_total_ms FROM (SELECT 'GPS' AS fuente, vehicle_id, event_time, received_at, processed_at, stored_at FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) UNION ALL SELECT 'Validación' AS fuente, vehicle_id, event_time, received_at, processed_at, stored_at FROM transit.fact_fare_validations FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to})) ORDER BY latencia_total_ms DESC LIMIT 100 SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "latencia_total_ms"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Rango aplicado a event_time. Una fila por identidad Kafka (FINAL). received_at contiene el timestamp Kafka; processed_at es la marca current_timestamp de Spark; stored_at se asigna al insertar en ClickHouse. Las diferencias no miden CPU exclusiva ni incluyen refresco de Grafana o disponibilidad posterior del contexto GPS. Versiones reemplazadas y reenvíos pueden afectar stored_at. Valores negativos se conservan para detectar diferencias de reloj o marcas futuras."
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Latencia extremo a extremo",
+  "uid": "transporte-latencia-extremo-extremo",
+  "version": 0,
+  "weekStart": "monday"
+}

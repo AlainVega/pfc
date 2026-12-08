@@ -1,0 +1,455 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Describe viajes plantilla y frecuencias GTFS. Cuando exact_times=0, las salidas son ventanas basadas en frecuencia y no horarios exactos.\n\nLa selección se realiza por versión GTFS y no por el rango temporal de Grafana.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Rutas seleccionadas",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(route_id) FROM transit.routes WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Viajes plantilla",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(trip_id) FROM transit.trips WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Un viaje plantilla describe un recorrido y sentido de la programación; no es una expedición observada ni necesariamente una única salida."
+    },
+    {
+      "id": 3,
+      "title": "Franjas de frecuencia",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT count() FROM transit.frequencies WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Intervalo mediano",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExact(0.5)(headway_secs) FROM transit.frequencies WHERE feed_version IN (${version_gtfs:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Mediana del intervalo programado entre salidas en las franjas GTFS, en segundos. No es el intervalo observado entre vehículos."
+    },
+    {
+      "id": 5,
+      "title": "Viajes plantilla por ruta",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT r.route_short_name AS linea, uniqExact(t.trip_id) AS viajes FROM transit.routes r INNER JOIN transit.trips t USING (feed_version, route_id) WHERE r.feed_version IN (${version_gtfs:sqlstring}) GROUP BY linea ORDER BY viajes DESC LIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Intervalo mediano por ruta",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT r.route_short_name AS linea, quantileExact(0.5)(f.headway_secs) AS intervalo_segundos FROM transit.frequencies f INNER JOIN transit.trips t USING (feed_version, trip_id) INNER JOIN transit.routes r USING (feed_version, route_id) WHERE f.feed_version IN (${version_gtfs:sqlstring}) GROUP BY linea ORDER BY intervalo_segundos ASC LIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Programación por ruta y sentido",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT r.agency_id AS empresa, r.route_id AS ruta, r.route_short_name AS linea, t.direction_id AS sentido, uniqExact(t.trip_id) AS viajes_plantilla, count() AS franjas, min(f.start_time) AS primera_ventana, max(f.end_time) AS ultima_ventana, min(f.headway_secs) AS intervalo_min_s, max(f.headway_secs) AS intervalo_max_s, countIf(f.exact_times = 1) AS franjas_exactas FROM transit.frequencies f INNER JOIN transit.trips t USING (feed_version, trip_id) INNER JOIN transit.routes r USING (feed_version, route_id) WHERE f.feed_version IN (${version_gtfs:sqlstring}) GROUP BY empresa, ruta, linea, sentido ORDER BY empresa, linea, sentido",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Los horarios pertenecen al día de servicio y pueden superar 24:00. Las franjas de frecuencia no prueban que se hayan realizado esas salidas."
+    }
+  ],
+  "refresh": "10m",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "version_gtfs",
+        "label": "Versión GTFS",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT feed_version FROM transit.feed_info FINAL ORDER BY loaded_at DESC",
+        "query": "SELECT feed_version FROM transit.feed_info FINAL ORDER BY loaded_at DESC",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "Elige versiones GTFS cargadas, no un período temporal. Seleccionar varias puede agrupar identificadores repetidos entre versiones; revisar el alcance de cada panel."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Oferta programada por ruta",
+  "uid": "transporte-oferta-programada",
+  "version": 1,
+  "weekStart": "monday"
+}

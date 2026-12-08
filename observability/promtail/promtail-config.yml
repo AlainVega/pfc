@@ -1,0 +1,63 @@
+# service identifica el nombre canónico; job conserva las consultas históricas.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+positions:
+  filename: /tmp/positions.yaml
+clients:
+- url: http://loki:3100/loki/api/v1/push
+scrape_configs:
+- job_name: docker-service-discovery
+  docker_sd_configs:
+  - host: unix:///var/run/docker.sock
+    refresh_interval: 15s
+    filters:
+    - name: label
+      values: ['com.docker.compose.project=${PROYECTO_COMPOSE}']
+  relabel_configs:
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: (kafka-.*|airflow-.*|spark-.*|clickhouse.*|producer-.*|grafana|prometheus|promtail|loki|cadvisor|node-exporter)
+    action: keep
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    target_label: service
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    target_label: job
+  - source_labels:
+    - __meta_docker_container_name
+    regex: /(.*)
+    target_label: container
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: kafka-broker-.*
+    target_label: job
+    replacement: kafka-broker
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: spark-worker-.*
+    target_label: job
+    replacement: spark-worker
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: clickhouse.*
+    target_label: job
+    replacement: clickhouse
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: airflow-api-server
+    target_label: job
+    replacement: airflow-webserver
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: airflow-postgresql(?:-exporter)?
+    target_label: job
+    replacement: database
+  - source_labels:
+    - __meta_docker_container_label_com_docker_compose_service
+    regex: airflow-statsd-exporter
+    target_label: job
+    replacement: statsd-exporter
+  pipeline_stages:
+  - docker: {}

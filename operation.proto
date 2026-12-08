@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package operation;
+
+import "google/protobuf/timestamp.proto";
+
+message Operation {
+  enum OperationType {
+    INICIADO = 0;
+    FINALIZADO = 1;
+    OPERANDO = 2;
+    SUSPENDIDO = 3;
+  }
+
+  int32 identidad = 1;              // Requerido
+  string agency_id = 2;             // Requerido
+  string mean_id = 3;               // Requerido
+  string route_id = 4;              // Requerido
+  string driver_id = 5;             // Opcional
+  OperationType type = 6;           // Requerido
+
+  int32 accuracy = 7;               // Requerido
+  double latitude = 8;              // Requerido
+  double longitude = 9;             // Requerido
+  double altitude = 10;             // Opcional
+  double bearing = 11;              // Opcional
+  double speed = 12;                // Opcional
+  google.protobuf.Timestamp datetime = 13; // Requerido
+}

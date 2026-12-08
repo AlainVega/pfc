@@ -1,0 +1,24 @@
+<clickhouse>
+  <!-- Operación habitual: conservar mensajes útiles sin el detalle trace/debug. -->
+  <logger>
+    <level>information</level>
+  </logger>
+  <text_log>
+    <level>warning</level>
+    <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+  </text_log>
+
+  <!-- Prometheus conserva las métricas; no duplicarlas en tablas cada segundo. -->
+  <metric_log remove="1" />
+  <asynchronous_metric_log remove="1" />
+  <!-- Activar temporalmente si se necesita un perfil detallado de consultas. -->
+  <trace_log remove="1" />
+
+  <!-- Mantener evidencia de consultas y partes, agrupando su escritura. -->
+  <query_log>
+    <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+  </query_log>
+  <part_log>
+    <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+  </part_log>
+</clickhouse>

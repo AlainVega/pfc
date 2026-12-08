@@ -1,0 +1,192 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Ubicacion de las paradas",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 20,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "basemap": {
+          "config": {
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA"
+          },
+          "name": "Layer 0",
+          "noRepeat": false,
+          "type": "xyz"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": false,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "dark-red"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 5,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/x-mark.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "location": {
+              "latitude": "parada_latitud",
+              "longitude": "parada_longitud",
+              "mode": "coords"
+            },
+            "name": "Paradas",
+            "tooltip": true,
+            "type": "markers"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "coords",
+          "lat": -25.3,
+          "lon": -57.6,
+          "noRepeat": false,
+          "shared": false,
+          "zoom": 12
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "WITH feed_actual AS (\r\n      SELECT feed_version\r\n      FROM transit.feed_info\r\n      WHERE is_active = true\r\n      ORDER BY loaded_at DESC\r\n      LIMIT 1\r\n  ),\r\n  parada_ruta AS (\r\n      SELECT\r\n          s.stop_id AS parada_id,\r\n          any(s.stop_name) AS parada_nombre,\r\n          any(s.stop_lat) AS parada_latitud,\r\n          any(s.stop_lon) AS parada_longitud,\r\n          r.route_id AS ruta_id,\r\n          any(r.route_short_name) AS ruta_nombre_corto,\r\n          any(r.route_long_name) AS ruta_nombre_largo\r\n      FROM transit.stops AS s\r\n      INNER JOIN feed_actual AS f\r\n          ON s.feed_version = f.feed_version\r\n      INNER JOIN transit.stop_times AS st\r\n          ON s.feed_version = st.feed_version\r\n         AND s.stop_id = st.stop_id\r\n      INNER JOIN transit.trips AS t\r\n          ON st.feed_version = t.feed_version\r\n         AND st.trip_id = t.trip_id\r\n      INNER JOIN transit.routes AS r\r\n          ON t.feed_version = r.feed_version\r\n         AND t.route_id = r.route_id\r\n      GROUP BY\r\n          s.stop_id,\r\n          r.route_id\r\n  )\r\n  SELECT\r\n      parada_id,\r\n      any(parada_nombre) AS parada_nombre,\r\n      any(parada_latitud) AS parada_latitud,\r\n      any(parada_longitud) AS parada_longitud,\r\n      groupArray(\r\n          tuple(\r\n              ruta_id,\r\n              ruta_nombre_corto,\r\n              ruta_nombre_largo\r\n          )\r\n      ) AS rutas\r\n  FROM parada_ruta\r\n  GROUP BY parada_id\r\n  ORDER BY parada_nombre;",
+          "refId": "A"
+        }
+      ],
+      "title": "Paradas",
+      "type": "geomap"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Paradas",
+  "uid": "adpkz76",
+  "version": 0
+}

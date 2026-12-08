@@ -1,0 +1,1409 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Ubicaciones GPS y validaciones del periodo elegido en Grafana. El mapa y los contadores muestran la última posición de cada vehículo dentro de ese periodo; el calor acumula las validaciones seleccionadas. Sin eventos recientes, el mapa queda vacío. Los nombres de empresas corresponden al catálogo GTFS activo o, en su ausencia, al último cargado.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Última posición GPS de cada vehículo dentro del intervalo y las empresas seleccionadas. No arrastra posiciones anteriores al inicio del periodo. last_event_time indica cuándo se observó; seconds_to_window_end mide su antigüedad respecto al fin del rango. No acredita que el vehículo siga en servicio. Cada empresa tiene un color fijo distinto, identificado por agency_id; todos sus vehículos comparten ese color. La paleta no depende de las empresas seleccionadas. Con 50 categorías algunos tonos son próximos: el tooltip identifica la empresa.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-green",
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "basemap": {
+          "config": {
+            "server": "custom",
+            "showLabels": true,
+            "theme": "auto",
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA"
+          },
+          "name": "Layer 0",
+          "noRepeat": false,
+          "opacity": 1,
+          "type": "esri-xyz"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": true,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "field": "agency_color",
+                  "fixed": "dark-green"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 7,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/unicons/bus.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "layer-tooltip": true,
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Colectivos",
+            "tooltip": true,
+            "type": "markers"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "coords",
+          "lastOnly": false,
+          "lat": -25.32,
+          "layer": "Layer 1",
+          "lon": -57.6,
+          "noRepeat": false,
+          "zoom": 11
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "WITH latest AS\n(\n    SELECT vehicle_id,\n        argMax(tuple(latitude, longitude, route_id, agency_id, speed, accuracy),\n               tuple(event_time, broker_topic, broker_partition, broker_offset)) AS position,\n        max(event_time) AS last_event_time\n    FROM transit.fact_vehicle_positions\n    WHERE event_time >= fromUnixTimestamp64Milli(${__from})\n      AND event_time <= fromUnixTimestamp64Milli(${__to})\n    GROUP BY vehicle_id\n), agencies AS\n(\n    SELECT agency_id, any(agency_name) AS agency_name\n    FROM transit.agency\n    WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\n    GROUP BY agency_id\n)\nSELECT vehicle_id, position.1 AS latitude, position.2 AS longitude,\n    position.3 AS route_id, position.4 AS agency_id,\n    if(empty(a.agency_name), position.4, a.agency_name) AS agency_name,\n    position.4 AS agency_color, position.5 AS current_speed,\n    position.6 AS accuracy, last_event_time,\n    dateDiff('second', last_event_time, fromUnixTimestamp64Milli(${__to})) AS seconds_to_window_end\nFROM latest AS v\nLEFT JOIN agencies AS a ON a.agency_id = v.position.4\nWHERE position.4 IN (${agency:sqlstring})\nORDER BY vehicle_id\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Mapa ubicaciones GPS",
+      "transformations": [
+        {
+          "disabled": true,
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "empresa",
+                "id",
+                "lat",
+                "linea",
+                "lon"
+              ]
+            }
+          }
+        },
+        {
+          "disabled": true,
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "empresa": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "lat": {
+                "aggregations": [
+                  "last"
+                ],
+                "operation": "aggregate"
+              },
+              "linea": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "lon": {
+                "aggregations": [
+                  "last"
+                ],
+                "operation": "aggregate"
+              },
+              "time": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "disabled": true,
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "enum",
+                "enumConfig": {
+                  "text": [
+                    "454",
+                    "165",
+                    "41",
+                    "56",
+                    "47",
+                    "21",
+                    "38",
+                    "26",
+                    "29",
+                    "159",
+                    "5",
+                    "52",
+                    "55",
+                    "233",
+                    "37",
+                    "96",
+                    "9",
+                    "8_48_51",
+                    "6",
+                    "23_24",
+                    "1",
+                    "30",
+                    "34",
+                    "27",
+                    "111",
+                    "133",
+                    "15",
+                    "232",
+                    "12_43",
+                    "101",
+                    "18_1",
+                    "13",
+                    "19",
+                    "31",
+                    "110",
+                    "2",
+                    "28",
+                    "44",
+                    "20",
+                    "11",
+                    "2_7",
+                    "187",
+                    "128",
+                    "46",
+                    "85",
+                    "16"
+                  ]
+                },
+                "targetField": "linea"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "disabled": true,
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "$linea"
+                  }
+                },
+                "fieldName": "linea"
+              }
+            ],
+            "match": "all",
+            "type": "include"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "enum",
+                "enumConfig": {
+                  "color": [
+                    "#73BF69",
+                    "#FF0055",
+                    "#FF00FF",
+                    "#AA6633",
+                    "#00DDEE",
+                    "#FF99CC",
+                    "#00DD00",
+                    "#7755FF",
+                    "#FF6600",
+                    "#F2CC0C",
+                    "#DD0099",
+                    "#5794F2",
+                    "#9955BB",
+                    "#888800",
+                    "#AADD00",
+                    "#FFBB66",
+                    "#008866",
+                    "#CC5566",
+                    "#FF77FF",
+                    "#009900",
+                    "#00DDAA",
+                    "#CCCC77",
+                    "#11AADD",
+                    "#FF7755",
+                    "#CCAAFF",
+                    "#4477FF",
+                    "#FF0011",
+                    "#00DD66",
+                    "#FF9900",
+                    "#AA5588",
+                    "#AA22FF",
+                    "#FF5599",
+                    "#FFAA88",
+                    "#BB8800",
+                    "#668844",
+                    "#88DD55",
+                    "#CC6611",
+                    "#BBCC44",
+                    "#CC22CC",
+                    "#008833",
+                    "#669911",
+                    "#BB9955",
+                    "#DD66BB",
+                    "#AA77FF",
+                    "#DD3333",
+                    "#00BBAA",
+                    "#8866AA",
+                    "#88DDAA",
+                    "#FF99FF",
+                    "#FF00CC"
+                  ],
+                  "text": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29",
+                    "30",
+                    "31",
+                    "32",
+                    "33",
+                    "34",
+                    "35",
+                    "36",
+                    "37",
+                    "38",
+                    "39",
+                    "40",
+                    "41",
+                    "42",
+                    "43",
+                    "44",
+                    "45",
+                    "46",
+                    "47",
+                    "48",
+                    "49",
+                    "50"
+                  ]
+                },
+                "targetField": "agency_color"
+              }
+            ],
+            "fields": {}
+          }
+        }
+      ],
+      "transparent": true,
+      "type": "geomap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Validaciones con coordenadas almacenadas dentro del periodo, empresas y resultados seleccionados. FINAL deduplica por identidad Kafka. Se agrupan coordenadas a tres decimales y la intensidad se pondera por validaciones; no representa pasajeros únicos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "basemap": {
+          "config": {
+            "server": "custom",
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA"
+          },
+          "name": "Layer 0",
+          "noRepeat": false,
+          "opacity": 1,
+          "type": "esri-xyz"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": true,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "blur": 15,
+              "radius": 5,
+              "weight": {
+                "field": "validaciones",
+                "fixed": 1,
+                "max": 1,
+                "min": 0
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "validaciones"
+            },
+            "layer-tooltip": true,
+            "location": {
+              "mode": "auto"
+            },
+            "name": "Validaciones",
+            "opacity": 1,
+            "tooltip": true,
+            "type": "heatmap"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "coords",
+          "lat": -25.32,
+          "lon": -57.6,
+          "noRepeat": false,
+          "shared": false,
+          "zoom": 11
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "SELECT round(vehicle_latitude, 3) AS latitude,\n    round(vehicle_longitude, 3) AS longitude,\n    count() AS validaciones\nFROM transit.fact_fare_validations FINAL\nWHERE event_time >= fromUnixTimestamp64Milli(${__from})\n      AND event_time <= fromUnixTimestamp64Milli(${__to})\n  AND vehicle_latitude IS NOT NULL AND vehicle_longitude IS NOT NULL\n  AND validation_result IN (${validation_result:sqlstring})\n  AND agency_id IN (${agency:sqlstring})\nGROUP BY latitude, longitude\nORDER BY latitude, longitude\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+          "refId": "validaciones"
+        }
+      ],
+      "title": "Mapa de calor validaciones",
+      "transparent": true,
+      "type": "geomap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Vehículos con al menos un GPS en el periodo, agrupados por la empresa de su última posición en ese intervalo. Usa los mismos filtros que el mapa GPS; no depende del resultado de validación.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 21,
+        "x": 0,
+        "y": 11
+      },
+      "id": 4,
+      "options": {
+        "displayMode": "gradient",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^cant_buses$/",
+          "limit": 200,
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "WITH latest AS\n(\n    SELECT vehicle_id,\n        argMax(tuple(latitude, longitude, route_id, agency_id, speed, accuracy),\n               tuple(event_time, broker_topic, broker_partition, broker_offset)) AS position,\n        max(event_time) AS last_event_time\n    FROM transit.fact_vehicle_positions\n    WHERE event_time >= fromUnixTimestamp64Milli(${__from})\n      AND event_time <= fromUnixTimestamp64Milli(${__to})\n    GROUP BY vehicle_id\n), agencies AS\n(\n    SELECT agency_id, any(agency_name) AS agency_name\n    FROM transit.agency\n    WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\n    GROUP BY agency_id\n)\nSELECT if(empty(a.agency_name), position.4, a.agency_name) AS agency_name,\n    count() AS cant_buses\nFROM latest AS v\nLEFT JOIN agencies AS a ON a.agency_id = v.position.4\nWHERE position.4 IN (${agency:sqlstring})\nGROUP BY agency_name\nORDER BY cant_buses DESC, agency_name\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Colectivos por empresa",
+      "transformations": [
+        {
+          "disabled": true,
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "enum",
+                "enumConfig": {
+                  "text": [
+                    "Gral Aquino S.R.L",
+                    "Automotores Guarani S.R.L.",
+                    "16 De Noviembre S.R.L",
+                    "Po'a Renda S.R.L",
+                    "Aregueña S.R.L.",
+                    "Ciudad De Limpio S.R.L.",
+                    "ADU S.A.",
+                    "Ysapy S.A.",
+                    "1ro De Diciembre S.R.L.",
+                    "Lince S.R.L.",
+                    "Nuestra Sra Del Pilar S.A.",
+                    "Mcal. Lopez S.R.L.",
+                    "Grupo Bene S.A.",
+                    "San José Obrero S.R.L",
+                    "Ximex S.A.",
+                    "S.M.T.C.S.R.L",
+                    "Automotores Guaraní",
+                    "Magno S.A.",
+                    "San Isidro",
+                    "Coop. Puerto Elseño Koche Ltda",
+                    "Transportista Paraguay S.R.L.",
+                    "San Fernando S.A.",
+                    "La San Lorenzana S.A.",
+                    "1 De Mayo S.R.L",
+                    "Gonzalez Quiñonez S.R.L.",
+                    "Cerro Koi S.A",
+                    "La Union S.R.L",
+                    "San Lorenzo C.I.S.A.",
+                    "Cotrisa",
+                    "Ciudad De Luque Srl",
+                    "Paraguay S.R.L.",
+                    "Lago Azul De Ypakarai S.A.",
+                    "De la Conquista S.A.",
+                    "Natividad De La Virgen Maria S.R.L",
+                    "Vanguardia S.A.",
+                    "Tta S.A.",
+                    "El Inter Srl",
+                    "Choferes Del Chaco S.A",
+                    "Villeta S.A",
+                    "Ttl S.A.",
+                    "3 De Febrero",
+                    "Cnel Panchito Lopez S.A.",
+                    "Ñanduti S.R.L",
+                    "Villa Hayes S.R.L."
+                  ]
+                },
+                "targetField": "agency_id"
+              }
+            ],
+            "fields": {}
+          }
+        }
+      ],
+      "transparent": true,
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Cantidad de vehículos del mapa GPS, con el mismo periodo y selección de empresas. Sin GPS en el rango, el resultado es cero; no cuenta todo el histórico.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 3,
+        "x": 21,
+        "y": 11
+      },
+      "id": 5,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "WITH latest AS\n(\n    SELECT vehicle_id,\n        argMax(tuple(latitude, longitude, route_id, agency_id, speed, accuracy),\n               tuple(event_time, broker_topic, broker_partition, broker_offset)) AS position,\n        max(event_time) AS last_event_time\n    FROM transit.fact_vehicle_positions\n    WHERE event_time >= fromUnixTimestamp64Milli(${__from})\n      AND event_time <= fromUnixTimestamp64Milli(${__to})\n    GROUP BY vehicle_id\n), agencies AS\n(\n    SELECT agency_id, any(agency_name) AS agency_name\n    FROM transit.agency\n    WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\n    GROUP BY agency_id\n)\nSELECT count() AS cant_buses\nFROM latest\nWHERE position.4 IN (${agency:sqlstring})\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Cantidad colectivos",
+      "transparent": true,
+      "type": "gauge"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "128",
+          "value": "128"
+        },
+        "description": "Conjunto de colectivos bajo la misma ruta",
+        "hide": 2,
+        "includeAll": false,
+        "label": "linea",
+        "name": "linea",
+        "options": [
+          {
+            "selected": false,
+            "text": "101",
+            "value": "101"
+          },
+          {
+            "selected": false,
+            "text": "11",
+            "value": "11"
+          },
+          {
+            "selected": false,
+            "text": "110",
+            "value": "110"
+          },
+          {
+            "selected": false,
+            "text": "111",
+            "value": "111"
+          },
+          {
+            "selected": false,
+            "text": "12_43",
+            "value": "12_43"
+          },
+          {
+            "selected": true,
+            "text": "128",
+            "value": "128"
+          },
+          {
+            "selected": false,
+            "text": "13",
+            "value": "13"
+          },
+          {
+            "selected": false,
+            "text": "133",
+            "value": "133"
+          },
+          {
+            "selected": false,
+            "text": "15",
+            "value": "15"
+          },
+          {
+            "selected": false,
+            "text": "159",
+            "value": "159"
+          },
+          {
+            "selected": false,
+            "text": "16",
+            "value": "16"
+          },
+          {
+            "selected": false,
+            "text": "165",
+            "value": "165"
+          },
+          {
+            "selected": false,
+            "text": "18_1",
+            "value": "18_1"
+          },
+          {
+            "selected": false,
+            "text": "19",
+            "value": "19"
+          },
+          {
+            "selected": false,
+            "text": "2",
+            "value": "2"
+          },
+          {
+            "selected": false,
+            "text": "2_7",
+            "value": "2_7"
+          },
+          {
+            "selected": false,
+            "text": "20",
+            "value": "20"
+          },
+          {
+            "selected": false,
+            "text": "21",
+            "value": "21"
+          },
+          {
+            "selected": false,
+            "text": "23_24",
+            "value": "23_24"
+          },
+          {
+            "selected": false,
+            "text": "232",
+            "value": "232"
+          },
+          {
+            "selected": false,
+            "text": "26",
+            "value": "26"
+          },
+          {
+            "selected": false,
+            "text": "27",
+            "value": "27"
+          },
+          {
+            "selected": false,
+            "text": "28",
+            "value": "28"
+          },
+          {
+            "selected": false,
+            "text": "29",
+            "value": "29"
+          },
+          {
+            "selected": false,
+            "text": "30",
+            "value": "30"
+          },
+          {
+            "selected": false,
+            "text": "31",
+            "value": "31"
+          },
+          {
+            "selected": false,
+            "text": "34",
+            "value": "34"
+          },
+          {
+            "selected": false,
+            "text": "37",
+            "value": "37"
+          },
+          {
+            "selected": false,
+            "text": "44",
+            "value": "44"
+          },
+          {
+            "selected": false,
+            "text": "454",
+            "value": "454"
+          },
+          {
+            "selected": false,
+            "text": "46",
+            "value": "46"
+          },
+          {
+            "selected": false,
+            "text": "47",
+            "value": "47"
+          },
+          {
+            "selected": false,
+            "text": "5",
+            "value": "5"
+          },
+          {
+            "selected": false,
+            "text": "52",
+            "value": "52"
+          },
+          {
+            "selected": false,
+            "text": "55",
+            "value": "55"
+          },
+          {
+            "selected": false,
+            "text": "6",
+            "value": "6"
+          },
+          {
+            "selected": false,
+            "text": "56",
+            "value": "56"
+          },
+          {
+            "selected": false,
+            "text": "8_48_51",
+            "value": "8_48_51"
+          },
+          {
+            "selected": false,
+            "text": "85",
+            "value": "85"
+          },
+          {
+            "selected": false,
+            "text": "96",
+            "value": "96"
+          },
+          {
+            "selected": false,
+            "text": "1",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "187",
+            "value": "187"
+          },
+          {
+            "selected": false,
+            "text": "233",
+            "value": "233"
+          },
+          {
+            "selected": false,
+            "text": "9",
+            "value": "9"
+          },
+          {
+            "selected": false,
+            "text": "38",
+            "value": "38"
+          },
+          {
+            "selected": false,
+            "text": "41",
+            "value": "41"
+          }
+        ],
+        "query": "101, 11, 110, 111, 12_43, 128, 13, 133, 15, 159, 16, 165, 18_1, 19, 2, 2_7, 20, 21, 23_24, 232, 26, 27, 28, 29, 30, 31, 34, 37, 44, 454, 46, 47, 5, 52, 55, 6, 56, 8_48_51, 85, 96, 1, 187, 233, 9, 38, 41",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "Ñanduti S.R.L",
+          "value": "Ñanduti S.R.L"
+        },
+        "description": "Empresa Operadora de Transporte EOT",
+        "hide": 2,
+        "label": "empresa",
+        "name": "empresa",
+        "options": [
+          {
+            "selected": false,
+            "text": "Coop. Puerto Elseño Koche Ltda",
+            "value": "Coop. Puerto Elseño Koche Ltda"
+          },
+          {
+            "selected": false,
+            "text": "Puerto Falcon",
+            "value": "Puerto Falcon"
+          },
+          {
+            "selected": false,
+            "text": "Grupo Bene S.A.",
+            "value": "Grupo Bene S.A."
+          },
+          {
+            "selected": false,
+            "text": "Cerro Koi S.A",
+            "value": "Cerro Koi S.A"
+          },
+          {
+            "selected": false,
+            "text": "Aregueña S.R.L.",
+            "value": "Aregueña S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Magno S.A.",
+            "value": "Magno S.A."
+          },
+          {
+            "selected": false,
+            "text": "Lago Azul De Ypakarai S.A.",
+            "value": "Lago Azul De Ypakarai S.A."
+          },
+          {
+            "selected": false,
+            "text": "De la Conquista S.A.",
+            "value": "De la Conquista S.A."
+          },
+          {
+            "selected": false,
+            "text": "De La Conquista S.A.",
+            "value": "De La Conquista S.A."
+          },
+          {
+            "selected": false,
+            "text": "1 De Mayo S.R.L",
+            "value": "1 De Mayo S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Automotores Guarani S.R.L.",
+            "value": "Automotores Guarani S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Automotores Guarani S.A.C.E.L.",
+            "value": "Automotores Guarani S.A.C.E.L."
+          },
+          {
+            "selected": false,
+            "text": "Cotrisa",
+            "value": "Cotrisa"
+          },
+          {
+            "selected": false,
+            "text": "La Union S.R.L",
+            "value": "La Union S.R.L"
+          },
+          {
+            "selected": true,
+            "text": "Ñanduti S.R.L",
+            "value": "Ñanduti S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Lince S.R.L.",
+            "value": "Lince S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Gonzalez Quiñonez S.R.L.",
+            "value": "Gonzalez Quiñonez S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "S.M.T.C.S.R.L",
+            "value": "S.M.T.C.S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Transportista Paraguay S.R.L.",
+            "value": "Transportista Paraguay S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Choferes Del Chaco S.A",
+            "value": "Choferes Del Chaco S.A"
+          },
+          {
+            "selected": false,
+            "text": "San Fernando S.A.",
+            "value": "San Fernando S.A."
+          },
+          {
+            "selected": false,
+            "text": "Ttl S.A.",
+            "value": "Ttl S.A."
+          },
+          {
+            "selected": false,
+            "text": "Villeta S.A",
+            "value": "Villeta S.A"
+          },
+          {
+            "selected": false,
+            "text": "San Lorenzo C.I.S.A.",
+            "value": "San Lorenzo C.I.S.A."
+          },
+          {
+            "selected": false,
+            "text": "Gral Aquino S.R.L",
+            "value": "Gral Aquino S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Cnel Panchito Lopez S.A.",
+            "value": "Cnel Panchito Lopez S.A."
+          },
+          {
+            "selected": false,
+            "text": "Vanguardia S.A.",
+            "value": "Vanguardia S.A."
+          },
+          {
+            "selected": false,
+            "text": "Nuestra Sra Del Pilar S.A.",
+            "value": "Nuestra Sra Del Pilar S.A."
+          },
+          {
+            "selected": false,
+            "text": "Ciudad De Limpio S.R.L.",
+            "value": "Ciudad De Limpio S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "ADU S.A.",
+            "value": "ADU S.A."
+          },
+          {
+            "selected": false,
+            "text": "El Bus S.A.",
+            "value": "El Bus S.A."
+          },
+          {
+            "selected": false,
+            "text": "Ximex S.A.",
+            "value": "Ximex S.A."
+          },
+          {
+            "selected": false,
+            "text": "Mariano Roque Alonso S.R.L",
+            "value": "Mariano Roque Alonso S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "3 De Febrero",
+            "value": "3 De Febrero"
+          },
+          {
+            "selected": false,
+            "text": "Villa Hayes S.R.L.",
+            "value": "Villa Hayes S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Automotores Guaraní",
+            "value": "Automotores Guaraní"
+          },
+          {
+            "selected": false,
+            "text": "Ciudad De Luque Srl",
+            "value": "Ciudad De Luque Srl"
+          },
+          {
+            "selected": false,
+            "text": "Empresa De Transporte La Chaqueña",
+            "value": "Empresa De Transporte La Chaqueña"
+          },
+          {
+            "selected": false,
+            "text": "El Inter Srl",
+            "value": "El Inter Srl"
+          },
+          {
+            "selected": false,
+            "text": "Po'a Renda S.R.L",
+            "value": "Po'a Renda S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "La San Lorenzana S.A.",
+            "value": "La San Lorenzana S.A."
+          },
+          {
+            "selected": false,
+            "text": "San Isidro",
+            "value": "San Isidro"
+          },
+          {
+            "selected": false,
+            "text": "Natividad De La Virgen Maria S.R.L",
+            "value": "Natividad De La Virgen Maria S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Tta S.A.",
+            "value": "Tta S.A."
+          },
+          {
+            "selected": false,
+            "text": "Ysapy S.A.",
+            "value": "Ysapy S.A."
+          },
+          {
+            "selected": false,
+            "text": "San José Obrero S.R.L",
+            "value": "San José Obrero S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "16 De Noviembre S.R.L",
+            "value": "16 De Noviembre S.R.L"
+          },
+          {
+            "selected": false,
+            "text": "Paraguay S.R.L.",
+            "value": "Paraguay S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "Mcal. Lopez S.R.L.",
+            "value": "Mcal. Lopez S.R.L."
+          },
+          {
+            "selected": false,
+            "text": "1ro De Diciembre S.R.L.",
+            "value": "1ro De Diciembre S.R.L."
+          }
+        ],
+        "query": "Coop. Puerto Elseño Koche Ltda, Puerto Falcon, Grupo Bene S.A., Cerro Koi S.A, Aregueña S.R.L., Magno S.A., Lago Azul De Ypakarai S.A., De la Conquista S.A., De La Conquista S.A., 1 De Mayo S.R.L, Automotores Guarani S.R.L., Automotores Guarani S.A.C.E.L., Cotrisa, La Union S.R.L, Ñanduti S.R.L, Lince S.R.L., Gonzalez Quiñonez S.R.L., S.M.T.C.S.R.L, Transportista Paraguay S.R.L., Choferes Del Chaco S.A, San Fernando S.A., Ttl S.A., Villeta S.A, San Lorenzo C.I.S.A., Gral Aquino S.R.L, Cnel Panchito Lopez S.A., Vanguardia S.A., Nuestra Sra Del Pilar S.A., Ciudad De Limpio S.R.L., ADU S.A., El Bus S.A., Ximex S.A., Mariano Roque Alonso S.R.L, 3 De Febrero, Villa Hayes S.R.L., Automotores Guaraní, Ciudad De Luque Srl, Empresa De Transporte La Chaqueña, El Inter Srl, Po'a Renda S.R.L, La San Lorenzana S.A., San Isidro, Natividad De La Virgen Maria S.R.L, Tta S.A., Ysapy S.A., San José Obrero S.R.L, 16 De Noviembre S.R.L, Paraguay S.R.L., Mcal. Lopez S.R.L., 1ro De Diciembre S.R.L.",
+        "type": "custom"
+      },
+      {
+        "allValue": null,
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "Coop. Puerto Elseño Koche Ltda",
+            "1 De Mayo S.R.L"
+          ],
+          "value": [
+            "1",
+            "10"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT agency_id AS __value, agency_name AS __text\nFROM transit.agency WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\nORDER BY __text, __value\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+        "description": "Muestra nombres de empresas y filtra por agency_id. Se aplica a los cuatro paneles. All incluye todas las empresas del catálogo GTFS seleccionado automáticamente.",
+        "includeAll": true,
+        "label": "Empresas",
+        "multi": true,
+        "name": "agency",
+        "options": [],
+        "query": "SELECT DISTINCT agency_id AS __value, agency_name AS __text\nFROM transit.agency WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\nORDER BY __text, __value\nSETTINGS max_execution_time=20, max_memory_usage=1073741824",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": null,
+        "current": {
+          "text": [
+            "RECHAZADO_FONDOS_INSUFICIENTES",
+            "ERROR_DE_LECTURA",
+            "RECHAZADO_TARJETA_BLOQUEADA"
+          ],
+          "value": [
+            "RECHAZADO_FONDOS_INSUFICIENTES",
+            "ERROR_DE_LECTURA",
+            "RECHAZADO_TARJETA_BLOQUEADA"
+          ]
+        },
+        "description": "Resultados definidos en el contrato de validación, siempre disponibles aunque no haya eventos. Solo filtra el mapa de calor. Si un resultado no aparece en el periodo y las empresas elegidas, el mapa queda vacío.",
+        "includeAll": true,
+        "label": "Resultado de validación",
+        "multi": true,
+        "name": "validation_result",
+        "options": [
+          {
+            "selected": false,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "APROBADO",
+            "value": "APROBADO"
+          },
+          {
+            "selected": true,
+            "text": "RECHAZADO_FONDOS_INSUFICIENTES",
+            "value": "RECHAZADO_FONDOS_INSUFICIENTES"
+          },
+          {
+            "selected": true,
+            "text": "RECHAZADO_TARJETA_BLOQUEADA",
+            "value": "RECHAZADO_TARJETA_BLOQUEADA"
+          },
+          {
+            "selected": true,
+            "text": "ERROR_DE_LECTURA",
+            "value": "ERROR_DE_LECTURA"
+          },
+          {
+            "selected": false,
+            "text": "TRASBORDO",
+            "value": "TRASBORDO"
+          }
+        ],
+        "query": "APROBADO,RECHAZADO_FONDOS_INSUFICIENTES,RECHAZADO_TARJETA_BLOQUEADA,ERROR_DE_LECTURA,TRASBORDO",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Mapa",
+  "uid": "adjdwtm",
+  "version": 1
+}

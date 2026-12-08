@@ -1,0 +1,637 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Analiza validaciones y su contexto de vehículo, ruta y ubicación. El modo directo conserva el contexto recibido; las filas históricas usan el GPS asociado. All incluye eventos sin contexto. Sin GPS es el nombre histórico del filtro de agencia/ruta ausentes; también incluye contexto directo inválido, sin inferir una empresa.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT count() FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Validaciones",
+      "type": "stat",
+      "description": "Cada identidad Kafka cuenta una vez. Reenviar el mismo contenido con otro offset constituye otro evento; no equivale necesariamente a otro pasajero."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(card_id) FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Tarjetas únicas",
+      "type": "stat",
+      "description": "Identificadores de tarjeta distintos entre las validaciones seleccionadas. Una tarjeta no equivale necesariamente a una persona."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT round(100 * countIf(startsWith(validation_result, 'APROBAD')) / nullIf(count(), 0), 2) FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Tasa de aprobación",
+      "type": "stat",
+      "description": "Considera aprobados los resultados que empiezan por APROBAD. El denominador incluye todos los resultados seleccionados; filtrar solo aprobados hace que el porcentaje sea 100 %."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "description": "Porcentaje sobre las validaciones seleccionadas. All incluye las que no tienen GPS. Sin GPS permite verlas explícitamente. Filtrar una empresa o ruta excluye las no atribuibles; ese porcentaje ya no representa la cobertura global. Sin validaciones, no hay porcentaje.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT round(100 * countIf(position_age_seconds IS NOT NULL) / nullIf(count(), 0), 2) FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Asociadas con GPS",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, count() AS validaciones FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Validaciones por intervalo",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, validation_result AS resultado, count() AS validaciones FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) GROUP BY time, resultado ORDER BY time SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Resultados por intervalo",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "id": 7,
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT validation_result AS resultado, count() AS validaciones FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) GROUP BY resultado ORDER BY validaciones DESC SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Distribución de resultados",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 12
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT ifNull(route_id, 'Sin GPS') AS ruta, count() AS validaciones FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) GROUP BY ruta ORDER BY validaciones DESC LIMIT 15 SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Rutas con más validaciones",
+      "type": "barchart",
+      "description": "Muestra hasta 15 rutas por volumen. Sin GPS reúne eventos sin ruta atribuible; no es una ruta del catálogo."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT ifNull(agency_id, 'Sin GPS') AS agencia, ifNull(route_id, 'Sin GPS') AS ruta, count() AS validaciones, uniqExact(card_id) AS tarjetas, countIf(startsWith(validation_result, 'APROBAD')) AS aprobadas, countIf(validation_result = 'TRASBORDO') AS trasbordos, countIf(startsWith(validation_result, 'RECHAZADO')) AS rechazadas, countIf(validation_result = 'ERROR_DE_LECTURA') AS errores FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR ifNull(route_id, 'Sin GPS') IN (${ruta:sqlstring})) AND validation_result IN (${resultado:sqlstring}) GROUP BY agencia, ruta ORDER BY validaciones DESC SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Resumen por empresa y ruta",
+      "type": "table"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT ifNull(agency_id, 'Sin GPS') AS agency_id FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 ORDER BY agency_id SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Empresa",
+        "multi": true,
+        "name": "agencia",
+        "options": [],
+        "query": "SELECT DISTINCT ifNull(agency_id, 'Sin GPS') AS agency_id FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 ORDER BY agency_id SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query",
+        "description": "All incluye eventos sin empresa atribuible. Sin GPS permite aislarlos. Elegir una empresa concreta cambia la población y excluye las validaciones que no se le pueden atribuir."
+      },
+      {
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT ifNull(route_id, 'Sin GPS') AS route_id FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) ORDER BY route_id SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Ruta",
+        "multi": true,
+        "name": "ruta",
+        "options": [],
+        "query": "SELECT DISTINCT ifNull(route_id, 'Sin GPS') AS route_id FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE 1 AND ('__todos__' IN (${agencia:sqlstring}) OR ifNull(agency_id, 'Sin GPS') IN (${agencia:sqlstring})) ORDER BY route_id SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query",
+        "description": "Depende de Empresa. Sin GPS representa ruta desconocida; no una ruta GTFS. Elegir una ruta limita también el denominador de los porcentajes."
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT validation_result FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) ORDER BY validation_result SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Resultado",
+        "multi": true,
+        "name": "resultado",
+        "options": [],
+        "query": "SELECT DISTINCT validation_result FROM transit.vw_fare_validations_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) ORDER BY validation_result SETTINGS max_execution_time=15, max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query",
+        "description": "Selecciona resultados declarados de validación. Afecta conteos y denominadores; seleccionar solo aprobaciones no permite evaluar la tasa global."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Analítica de validaciones",
+  "uid": "transporte-analitica-validaciones",
+  "version": 0,
+  "weekStart": "monday"
+}

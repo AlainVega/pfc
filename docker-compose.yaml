@@ -1,0 +1,708 @@
+x-airflow-common: &airflow-common
+  image: "${COMPOSE_PROJECT_NAME}-airflow:local"
+  pull_policy: never
+  build:
+    context: ./processing_framework/airflow/
+  environment:
+    &airflow-common-env
+    CLICKHOUSE_USER: "${CLICKHOUSE_USER:-admin}"
+    CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD}"
+    KAFKA_BOOTSTRAP_SERVERS: kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_CMD: "python /opt/tesis/configuracion_servicios.py airflow-db"
+    AIRFLOW_DB_USER: "${AIRFLOW_DB_USER:-airflow}"
+    AIRFLOW_DB_NAME: "${AIRFLOW_DB_NAME:-airflow}"
+    AIRFLOW_DB_PASSWORD: "${AIRFLOW_DB_PASSWORD:?Definir AIRFLOW_DB_PASSWORD en .env}"
+    AIRFLOW__CORE__FERNET_KEY: "${AIRFLOW_FERNET_KEY:?Conservar AIRFLOW_FERNET_KEY en .env}"
+    AIRFLOW__API__SECRET_KEY: "${AIRFLOW_API_SECRET_KEY:?Conservar AIRFLOW_API_SECRET_KEY en .env}"
+    AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Conservar AIRFLOW_JWT_SECRET en .env}"
+    AIRFLOW__METRICS__STATSD_ON: "True"
+    AIRFLOW__METRICS__STATSD_HOST: "airflow-statsd-exporter"
+    AIRFLOW__METRICS__STATSD_PORT: "9125"
+    AIRFLOW__METRICS__STATSD_PREFIX: "airflow"
+    AIRFLOW__CORE__TEST_CONNECTION: 'Enabled'
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: 'http://airflow-api-server:8080/execution/'
+    AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
+  volumes:
+    - ./scripts/configuracion_servicios.py:/opt/tesis/configuracion_servicios.py:ro
+    - ./processing_framework/airflow/dags:/opt/airflow/dags
+    - ./processing_framework/airflow/logs:/opt/airflow/logs
+    - ./processing_framework/airflow/config:/opt/airflow/config
+    - ./processing_framework/airflow/plugins:/opt/airflow/plugins
+    - ./data_persistency/clickhouse:/opt/airflow/clickhouse:ro
+    - ./producer:/opt/airflow/producer:ro
+    - ./operation.desc:/opt/spark/protos/operation.desc:ro
+    - ./producer/validacion/validation.desc:/opt/spark/protos/validation.desc:ro
+    - ./processing_framework/airflow/control:/opt/airflow/control
+  user: "${AIRFLOW_UID:-1000}:0"
+  depends_on:
+    &airflow-common-depends-on
+    airflow-postgresql:
+      condition: service_healthy
+
+services:
+
+  kafka-broker-1: &kafka-node
+    networks:
+      default:
+        aliases: [kafka, kafka-broker-container]
+    image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
+    hostname: kafka-broker-1
+
+    entrypoint: ["bash", "/opt/tesis-kafka/iniciar.sh"]
+    ports:
+      - "127.0.0.1:9092:9092/tcp"
+      - "127.0.0.1:29092:29092/tcp"
+      - "127.0.0.1:9999:9999/tcp"
+    environment: &kafka-env
+      CLUSTER_ID: "5L6g3nShT-eMCtK--X86sw"
+      KAFKA_NODE_ID: 1
+      KAFKA_INTERNAL_HOST: kafka-broker-1
+      KAFKA_EXTERNAL_PORT: 29092
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx1g"
+      KAFKA_OPTS: -javaagent:/opt/jmx_prometheus_javaagent.jar=9999:/opt/prom-jmx-agent-config.yml
+    volumes:
+      - kafka-data-1:/var/lib/kafka/data
+      - ./message_broker/kafka/iniciar.sh:/opt/tesis-kafka/iniciar.sh:ro
+      - ./observability/kafka/prom-jmx-agent-config.yml:/opt/prom-jmx-agent-config.yml:ro
+      - ./observability/kafka/jmx_prometheus_javaagent.jar:/opt/jmx_prometheus_javaagent.jar:ro
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 300s
+    stop_grace_period: 30s
+
+  kafka-broker-2:
+    networks:
+      default:
+        aliases: [kafka-2]
+    <<: *kafka-node
+    hostname: kafka-broker-2
+
+    ports:
+      - "127.0.0.1:29093:29093/tcp"
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_INTERNAL_HOST: kafka-broker-2
+      KAFKA_EXTERNAL_PORT: 29093
+    volumes:
+      - kafka-data-2:/var/lib/kafka/data
+      - ./message_broker/kafka/iniciar.sh:/opt/tesis-kafka/iniciar.sh:ro
+      - ./observability/kafka/prom-jmx-agent-config.yml:/opt/prom-jmx-agent-config.yml:ro
+      - ./observability/kafka/jmx_prometheus_javaagent.jar:/opt/jmx_prometheus_javaagent.jar:ro
+
+  kafka-broker-3:
+    networks:
+      default:
+        aliases: [kafka-3]
+    <<: *kafka-node
+    hostname: kafka-broker-3
+
+    ports:
+      - "127.0.0.1:29094:29094/tcp"
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 3
+      KAFKA_INTERNAL_HOST: kafka-broker-3
+      KAFKA_EXTERNAL_PORT: 29094
+    volumes:
+      - kafka-data-3:/var/lib/kafka/data
+      - ./message_broker/kafka/iniciar.sh:/opt/tesis-kafka/iniciar.sh:ro
+      - ./observability/kafka/prom-jmx-agent-config.yml:/opt/prom-jmx-agent-config.yml:ro
+      - ./observability/kafka/jmx_prometheus_javaagent.jar:/opt/jmx_prometheus_javaagent.jar:ro
+
+  kafka-ui:
+    networks:
+      default:
+        aliases: [kafbat-ui]
+
+    image: kafbat/kafka-ui:v1.4.2@sha256:8dd62c9b18a01b732824cae91c6fe5203fac8e931448a2a639bd20270b8fed2b
+    ports:
+      - "127.0.0.1:8080:8080/tcp"
+    depends_on:
+      kafka-broker-1:
+        condition: service_started
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      KAFKA_CLUSTERS_0_METRICS_PORT: 9999
+
+  prometheus:
+    image: prom/prometheus:latest@sha256:49214755b6153f90a597adcbff0252cc61069f8ab69ce8411285cd4a560e8038
+
+    ports:
+      - "127.0.0.1:9090:9090/tcp"
+    volumes:
+      - prometheus-data:/prometheus
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      kafka-broker-1:
+        condition: service_started
+
+  spark-streaming-exporter:
+    image: python:3.12-alpine@sha256:b64631e04e4920160c50fbe8d8df828f7f35f06f425cb44aa09bca53e708a35a
+
+    command: ["python", "/app/spark_streaming_exporter.py"]
+    volumes:
+      - ./observability/spark/spark_streaming_exporter.py:/app/spark_streaming_exporter.py:ro
+    depends_on:
+      spark-connect:
+        condition: service_started
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest@sha256:fad94db64eeb0e14544953789c942453df68a860b6f760d867f06c5b31f461ab
+
+    ports:
+      - "127.0.0.1:3100:3100/tcp"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki-data:/tmp/loki
+      - ./observability/loki/loki-config.yaml:/etc/loki/local-config.yaml
+    depends_on:
+      loki-inicializar-volumen:
+        condition: service_completed_successfully
+      promtail:
+        condition: service_started
+
+  promtail:
+    image: grafana/promtail:latest@sha256:23dee723aca20844a297cf96a212256f4be1e2234a3216b8e8792066ec2081f2
+
+    ports:
+      - "127.0.0.1:9080:9080/tcp"
+    volumes:
+    - ./observability/promtail/promtail-config.yml:/etc/promtail/config.yml
+    - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PROYECTO_COMPOSE: "${COMPOSE_PROJECT_NAME}"
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
+
+  grafana:
+    image: grafana/grafana-enterprise:latest@sha256:54f21c7281241efa917b344439728b8a8b360637833918e8164dc843aa47633f
+
+    ports:
+      - "127.0.0.1:3000:3000/tcp"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - grafana-plugins:/var/lib/grafana/plugins
+    environment:
+      GF_DATABASE_WAL: "true"
+      GF_DATABASE_QUERY_RETRIES: "8"
+      GF_DATABASE_TRANSACTION_RETRIES: "12"
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.23.5
+      CARTO_API_KEY: "${CARTO_API_KEY:-}"
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Definir GRAFANA_ADMIN_PASSWORD en .env}"
+    restart: unless-stopped
+
+  node-exporter:
+
+    image: prom/node-exporter:v1.9.1@sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a
+
+    pid: host
+    ports:
+      - "127.0.0.1:9100:9100/tcp"
+    volumes:
+      - host-metrics-etc:/rootfs/etc:ro
+      - host-metrics-proc:/rootfs/proc:ro
+      - host-metrics-sys:/rootfs/sys:ro
+      - host-metrics-cgroup:/rootfs/sys/fs/cgroup:ro
+      - host-metrics-dev:/rootfs/dev:ro
+      - host-metrics-disk:/rootfs/mnt/docker-desktop-disk:ro
+    command:
+      - '--path.rootfs=/rootfs'
+
+      - '--collector.filesystem.mount-points-include=^/mnt/docker-desktop-disk$$'
+    restart: unless-stopped
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.55.1@sha256:e02855207ec07bb45ee41f720645945251f093f24c28f8c29cf718490f784922
+
+    command: ["--containerd=/containerd.sock"]
+    ports:
+      - "127.0.0.1:8081:8080/tcp"
+    privileged: true
+    volumes:
+
+      - host-metrics-etc:/rootfs/etc:ro
+      - host-metrics-proc:/rootfs/proc:ro
+      - host-metrics-sys:/rootfs/sys:ro
+      - host-metrics-cgroup:/rootfs/sys/fs/cgroup:ro
+      - host-metrics-dev:/rootfs/dev:ro
+      - host-metrics-disk:/rootfs/mnt/docker-desktop-disk:ro
+      - /var/run:/var/run:rw
+      - host-metrics-sys:/sys:ro
+      - type: volume
+        source: host-metrics-cgroup
+        target: /sys/fs/cgroup
+        read_only: true
+        volume:
+          nocopy: true
+      - host-metrics-disk:/var/lib/docker/containers:ro
+      - /dev/disk/:/dev/disk:ro
+
+      - type: volume
+        source: host-metrics-containerd
+        target: /containerd.sock
+        read_only: true
+        volume:
+          nocopy: true
+          subpath: containerd.sock
+    depends_on:
+      - kafka-broker-1
+    restart: unless-stopped
+
+  producer-flota:
+    profiles: [simulacion]
+    build:
+      context: ./producer
+      dockerfile: Dockerfile.flota
+
+    user: "${AIRFLOW_UID:-1000}:${SIMULACION_GID:-1000}"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      KAFKA_TOPIC: ubicaciones_gps_protobuf
+    command:
+      - --feed
+      - /datos/gtfs.zip
+      - --vehiculos
+      - "${SIMULACION_VEHICULOS:-100}"
+      - --intervalo
+      - "${SIMULACION_INTERVALO:-10}"
+      - --duracion
+      - "${SIMULACION_DURACION:-120}"
+    volumes:
+      - type: bind
+        source: ./producer/gtfs-st/gtfs18-completo.zip
+        target: /datos/gtfs.zip
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: "no"
+    stop_grace_period: 60s
+
+  producer-gtfs:
+    networks:
+      default:
+        aliases: [producer_gtfs]
+    build:
+      context: ./producer/gtfs-st
+
+    ports:
+      - "127.0.0.1:8020:80/tcp"
+
+  airflow-postgresql:
+    networks:
+      default:
+        aliases: [database, database-container]
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=100"]
+    image: timescale/timescaledb:latest-pg17@sha256:ec9366355ee5a42282006095a8677a042f7d3b0567a31777d77a6e7c9d6e0fdf  # PostgreSQL 17 + TimescaleDB
+
+    environment:
+      NO_TS_TUNE: "true"
+      PGCTLTIMEOUT: "600"
+      POSTGRES_USER: "${POSTGRES_USER:-admin}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}"
+      POSTGRES_DB: "${POSTGRES_DB:-tesis}"
+      AIRFLOW_DB_USER: "${AIRFLOW_DB_USER:-airflow}"
+      AIRFLOW_DB_NAME: "${AIRFLOW_DB_NAME:-airflow}"
+      AIRFLOW_DB_PASSWORD: "${AIRFLOW_DB_PASSWORD:?Definir AIRFLOW_DB_PASSWORD en .env}"
+    ports:
+      - "127.0.0.1:5432:5432/tcp"
+    volumes:
+      - airflow-postgresql-data:/var/lib/postgresql/data
+      - ./data_persistency/postgresql/init-airflow.sh:/docker-entrypoint-initdb.d/init-airflow.sh:ro
+    stop_grace_period: 3m
+    healthcheck:
+      test: ["CMD-SHELL", 'PGPASSWORD="$${AIRFLOW_DB_PASSWORD}" psql -XAt -h 127.0.0.1 -U "$${AIRFLOW_DB_USER}" -d "$${AIRFLOW_DB_NAME}" -c "SELECT 1" > /dev/null']
+      interval: 10s
+      retries: 12
+      start_period: 300s
+    restart: unless-stopped
+
+  airflow-postgresql-exporter:
+    networks:
+      default:
+        aliases: [database-metrics-exporter, database-metrics-exporter-container]
+    image: prometheuscommunity/postgres-exporter@sha256:e96064f876226d94bb6ce48a4c4b3dd76edba91168ec1ab024e5c4b959310b0f
+
+    command: ["--collector.postmaster", "--collector.stat_checkpointer"]
+    environment:
+      DATA_SOURCE_URI: "airflow-postgresql:5432/${POSTGRES_DB:-tesis}?sslmode=disable"
+      DATA_SOURCE_USER: "${POSTGRES_USER:-admin}"
+      DATA_SOURCE_PASS: "${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}"
+    ports:
+      - "127.0.0.1:9187:9187/tcp"
+    depends_on:
+      airflow-postgresql:
+        condition: service_started
+
+  spark-master:
+    image: "${COMPOSE_PROJECT_NAME}-spark:local"
+    pull_policy: never
+    entrypoint: ["python3", "/opt/tesis/configuracion_servicios.py", "spark"]
+    build:
+      context: ./processing_framework/spark/
+
+    hostname: spark-master
+    command: >
+        /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master
+    ports:
+      - "127.0.0.1:7077:7077/tcp" # spark master
+      - "127.0.0.1:8088:8088/tcp" # spark master web UI
+    environment:
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-admin}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD en .env}
+      - SPARK_DRIVER_HOST=spark-master
+      - SPARK_LOCAL_IP=spark-master
+      - SPARK_MASTER_WEBUI_PORT=8088
+      - SPARK_PUBLIC_DNS=localhost
+      - PYSPARK_PYTHON=/usr/bin/python3
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+    volumes:
+      - ./scripts/configuracion_servicios.py:/opt/tesis/configuracion_servicios.py:ro
+      - ./operation.desc:/opt/spark/protos/operation.desc:ro
+      - ./producer/validacion/validation.desc:/opt/spark/protos/validation.desc:ro
+      - ./observability/spark/spark_metrics.properties:/opt/spark/conf/metrics.properties
+      - ./processing_framework/spark/spark-defaults.conf:/opt/tesis/spark-defaults.conf:ro
+      - ./processing_framework/spark/spark-protobuf_2.13-4.1.1.jar:/opt/spark/jars/spark-protobuf_2.13-4.1.1.jar:ro
+    restart: unless-stopped
+
+  spark-worker-1: &spark-worker
+    image: "${COMPOSE_PROJECT_NAME}-spark:local"
+    pull_policy: never
+    entrypoint: ["python3", "/opt/tesis/configuracion_servicios.py", "spark"]
+    build:
+        context: ./processing_framework/spark/
+
+    hostname: spark-worker-1
+    depends_on:
+      - spark-master
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker --host spark-worker-1 spark://spark-master:7077
+    ports:
+      - "127.0.0.1:8089:8089/tcp"
+      - "127.0.0.1:7078:7078/tcp"
+    environment:
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-admin}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD en .env}
+      - SPARK_LOCAL_IP=spark-worker-1
+      - SPARK_WORKER_WEBUI_PORT=8089
+      - SPARK_PUBLIC_DNS=localhost
+      - SPARK_WORKER_CORES=4
+      - SPARK_WORKER_MEMORY=4g
+      - PYSPARK_PYTHON=/usr/bin/python3
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./scripts/configuracion_servicios.py:/opt/tesis/configuracion_servicios.py:ro
+      - ./operation.desc:/opt/spark/protos/operation.desc:ro
+      - ./producer/validacion/validation.desc:/opt/spark/protos/validation.desc:ro
+      - ./observability/spark/spark_metrics.properties:/opt/spark/conf/metrics.properties
+      - ./processing_framework/spark/spark-defaults.conf:/opt/tesis/spark-defaults.conf:ro
+      - ./processing_framework/spark/spark-protobuf_2.13-4.1.1.jar:/opt/spark/jars/spark-protobuf_2.13-4.1.1.jar:ro
+      - spark-validaciones-checkpoints:/tmp/spark-checkpoints
+    restart: unless-stopped
+  spark-worker-2:
+    entrypoint: ["python3", "/opt/tesis/configuracion_servicios.py", "spark"]
+    <<: *spark-worker
+
+    hostname: spark-worker-2
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker --host spark-worker-2 spark://spark-master:7077
+    ports:
+      - "127.0.0.1:8090:8090/tcp"
+    environment:
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-admin}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD en .env}
+      - SPARK_LOCAL_IP=spark-worker-2
+      - SPARK_WORKER_WEBUI_PORT=8090
+      - SPARK_PUBLIC_DNS=localhost
+      - SPARK_WORKER_CORES=4
+      - SPARK_WORKER_MEMORY=4g
+      - PYSPARK_PYTHON=/usr/bin/python3
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+
+  spark-connect:
+    image: "${COMPOSE_PROJECT_NAME}-spark:local"
+    pull_policy: never
+    entrypoint: ["python3", "/opt/tesis/configuracion_servicios.py", "spark"]
+    build:
+      context: ./processing_framework/spark/
+
+    hostname: spark-connect
+    command:
+      - bash
+      - -c
+      - |
+        mkdir -p /tmp/spark-checkpoints/validaciones-enriquecidas-v3 \
+          /tmp/spark-checkpoints/ubicaciones-v1 \
+          /tmp/spark-checkpoints/expediciones-v2 &&
+        /opt/spark/sbin/start-connect-server.sh \
+          --master spark://spark-master:7077 \
+          --name "Transporte - GPS, validaciones y expediciones" \
+          --conf spark.driver.host=spark-connect \
+          --conf spark.driver.bindAddress=0.0.0.0 \
+          --conf spark.cores.max=4 \
+          --conf spark.executor.memory=2g \
+          --conf spark.driver.memory=2g && \
+        tail -f /opt/spark/logs/*.out
+    ports:
+      - "127.0.0.1:15002:15002/tcp"
+      - "127.0.0.1:4040:4040/tcp"
+    environment:
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-admin}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD en .env}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka-broker-1:9092,kafka-broker-2:9092,kafka-broker-3:9092
+      - SPARK_LOCAL_IP=spark-connect
+      - SPARK_PUBLIC_DNS=localhost
+      - PYTHONPATH=/opt/airflow/dags
+      - PYSPARK_PYTHON=python
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+      - CHECKPOINT_PATH=/tmp/spark-checkpoints/validaciones-enriquecidas-v4
+      - GPS_CHECKPOINT_PATH=/tmp/spark-checkpoints/ubicaciones-v1
+      - RUN_CHECKPOINT_PATH=/tmp/spark-checkpoints/expediciones-v2
+    volumes:
+      - ./scripts/configuracion_servicios.py:/opt/tesis/configuracion_servicios.py:ro
+      - ./processing_framework/airflow/control:/opt/airflow/control
+      - ./processing_framework/airflow/dags:/opt/airflow/dags:ro
+      - ./producer:/opt/airflow/producer:ro
+      - ./operation.desc:/opt/spark/protos/operation.desc:ro
+      - ./producer/validacion/validation.desc:/opt/spark/protos/validation.desc:ro
+      - ./processing_framework/spark/spark-defaults.conf:/opt/tesis/spark-defaults.conf:ro
+      - ./processing_framework/spark/spark-protobuf_2.13-4.1.1.jar:/opt/spark/jars/spark-protobuf_2.13-4.1.1.jar:ro
+      - spark-validaciones-checkpoints:/tmp/spark-checkpoints
+    depends_on:
+      - spark-master
+    restart: unless-stopped
+
+  airflow-api-server:
+    networks:
+      default:
+        aliases: [airflow-webserver]
+
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "127.0.0.1:8085:8080/tcp"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+
+    <<: *airflow-common
+    command: scheduler
+    ports:
+      - "127.0.0.1:4041:4040/tcp" # Spark UI
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-triggerer:
+
+    <<: *airflow-common
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-init:
+
+    <<: *airflow-common
+    command: ["db", "check-migrations", "--migration-wait-timeout", "120"]
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: "${AIRFLOW_ADMIN_USER:-admin}"
+      _AIRFLOW_WWW_USER_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:?Definir AIRFLOW_ADMIN_PASSWORD en .env}"
+      _PIP_ADDITIONAL_REQUIREMENTS: ''
+
+  airflow-statsd-exporter:
+    networks:
+      default:
+        aliases: [statsd-exporter]
+
+    image: prom/statsd-exporter:v0.29.0@sha256:632f705804922d50c1c95ba8ff9c8c0cc18d4bbb0cc265dc4f9ae708271c95b3
+    volumes:
+      - ./observability/airflow/statsd.yaml:/home/statsd-mapping-configs.yaml
+    entrypoint: ["/bin/sh", "-c", "--"]
+    command: ["statsd_exporter --statsd.mapping-config=/home/statsd-mapping-configs.yaml"]
+    ports:
+      - "127.0.0.1:9102:9102/tcp"   # scrape port
+      - "127.0.0.1:9125:9125/tcp"   # ingest port
+    restart: unless-stopped
+
+  clickhouse-proxy:
+    image: haproxy@sha256:5d97434a423c2533cfeb42874d45cf6d69a840b60334582dfbfd5008e94c80be
+
+    ports:
+      - "127.0.0.1:18123:8123/tcp"
+      - "127.0.0.1:19000:9000/tcp"
+      - "127.0.0.1:18404:8404/tcp"
+    volumes:
+      - ./data_persistency/clickhouse/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - clickhouse-replica-1
+      - clickhouse-replica-2
+    restart: unless-stopped
+
+  clickhouse-keeper:
+
+    hostname: clickhouse-keeper
+    image: clickhouse/clickhouse-server@sha256:ff25262ca6d0c3a21f720f7d345564de4cea27708c6353b39d915e8c5ecc5e1c
+    entrypoint: ["clickhouse", "keeper"]
+    command: ["--config-file=/etc/clickhouse-keeper/keeper_config.xml"]
+    volumes:
+      - ./data_persistency/clickhouse/config/keeper.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - clickhouse-keeper-coordination:/var/lib/clickhouse/coordination
+    restart: unless-stopped
+
+  clickhouse-replica-1:
+    networks:
+      default:
+        aliases: [clickhouse]
+
+    image: clickhouse/clickhouse-server@sha256:ff25262ca6d0c3a21f720f7d345564de4cea27708c6353b39d915e8c5ecc5e1c
+    hostname: clickhouse-replica-1
+    ports:
+      - "127.0.0.1:8123:8123/tcp" # HTTP interface
+      - "127.0.0.1:9000:9000/tcp" # Native client interface
+      - "127.0.0.1:9363:9363/tcp" # Puerto para Prometheus exporter
+    environment: &clickhouse-environment
+      CLICKHOUSE_USER: "${CLICKHOUSE_USER:-admin}"
+      CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:?Definir CLICKHOUSE_PASSWORD en .env}"
+    volumes:
+      - clickhouse-data-1:/var/lib/clickhouse/
+      - clickhouse-log-1:/var/log/clickhouse-server/
+      - ./data_persistency/clickhouse/server-config/network.xml:/etc/clickhouse-server/config.d/network.xml:ro
+      - ./data_persistency/clickhouse/server-config/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./data_persistency/clickhouse/server-config/replication.xml:/etc/clickhouse-server/config.d/replication.xml:ro
+      - ./data_persistency/clickhouse/server-config/replica.xml:/etc/clickhouse-server/config.d/replica.xml:ro
+      - ./data_persistency/clickhouse/config/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
+    depends_on:
+      - clickhouse-keeper
+    restart: unless-stopped
+
+  clickhouse-replica-2:
+    networks:
+      default:
+        aliases: [clickhouse-2]
+
+    hostname: clickhouse-replica-2
+    image: clickhouse/clickhouse-server@sha256:ff25262ca6d0c3a21f720f7d345564de4cea27708c6353b39d915e8c5ecc5e1c
+    ports:
+      - "127.0.0.1:8124:8123/tcp"
+      - "127.0.0.1:9001:9000/tcp"
+      - "127.0.0.1:9364:9363/tcp"
+    environment: *clickhouse-environment
+    volumes:
+      - clickhouse-data-2:/var/lib/clickhouse
+      - clickhouse-log-2:/var/log/clickhouse-server
+      - ./data_persistency/clickhouse/server-config/network.xml:/etc/clickhouse-server/config.d/network.xml:ro
+      - ./data_persistency/clickhouse/server-config/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./data_persistency/clickhouse/server-config/replication.xml:/etc/clickhouse-server/config.d/replication.xml:ro
+      - ./data_persistency/clickhouse/config/replica-2.xml:/etc/clickhouse-server/config.d/replica.xml:ro
+      - ./data_persistency/clickhouse/config/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
+    depends_on:
+      - clickhouse-keeper
+    restart: unless-stopped
+
+  loki-inicializar-volumen:
+    # Reutiliza la imagen del exportador Spark; la de Loki no contiene shell.
+    image: python:3.12-alpine@sha256:b64631e04e4920160c50fbe8d8df828f7f35f06f425cb44aa09bca53e708a35a
+    user: "0:0"
+    entrypoint: ["python", "-c", "import os; os.chown('/tmp/loki', 10001, 10001)"]
+    volumes:
+      - loki-data:/tmp/loki
+    restart: "no"
+volumes:
+  kafka-data-1:
+  airflow-postgresql-data:
+  clickhouse-data-1:
+  clickhouse-log-1:
+  grafana-data:
+  grafana-plugins:
+  prometheus-data:
+  loki-data:
+  clickhouse-keeper-coordination:
+  clickhouse-data-2:
+  clickhouse-log-2:
+  kafka-data-2:
+  kafka-data-3:
+  spark-validaciones-checkpoints:
+
+  host-metrics-etc:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /etc}
+  host-metrics-disk:
+    driver: local
+
+    driver_opts: {type: none, o: 'bind,ro', device: /var/lib/docker/containers}
+  host-metrics-containerd:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /run/containerd}
+  host-metrics-sys:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /sys}
+  host-metrics-proc:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /proc}
+  host-metrics-dev:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /dev}
+  host-metrics-cgroup:
+    driver: local
+    driver_opts: {type: none, o: 'bind,ro', device: /sys/fs/cgroup}

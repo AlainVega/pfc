@@ -1,0 +1,5 @@
+*
+!*.py
+!flota/
+!validacion/
+!config/

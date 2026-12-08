@@ -1,0 +1,496 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 20,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "basemap": {
+          "config": {
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA"
+          },
+          "layer-tooltip": true,
+          "name": "Layer 0",
+          "noRepeat": false,
+          "opacity": 1,
+          "type": "xyz"
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": true,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "blur": 15,
+              "radius": 5,
+              "weight": {
+                "fixed": 1,
+                "max": 1,
+                "min": 0
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "validaciones"
+            },
+            "location": {
+              "latitude": "validation_latitude",
+              "longitude": "validation_longitude",
+              "mode": "coords"
+            },
+            "name": "validaciones",
+            "opacity": 1,
+            "tooltip": true,
+            "type": "heatmap"
+          },
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "dark-red"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 5,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/x-mark.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "paradas"
+            },
+            "location": {
+              "latitude": "stop_lat",
+              "longitude": "stop_lon",
+              "mode": "coords"
+            },
+            "name": "paradas",
+            "tooltip": true,
+            "type": "markers"
+          },
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "dark-purple"
+                },
+                "opacity": 1,
+                "rotation": {
+                  "fixed": -2,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 10,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/unicons/bus.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "colectivo"
+            },
+            "layer-tooltip": true,
+            "location": {
+              "latitude": "colectivo latitude",
+              "longitude": "colectivo longitude",
+              "mode": "auto"
+            },
+            "name": "vehiculo",
+            "tooltip": true,
+            "type": "markers"
+          },
+          {
+            "config": {
+              "arrow": 1,
+              "style": {
+                "color": {
+                  "fixed": "dark-green"
+                },
+                "lineWidth": 2,
+                "opacity": 0.5,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 2,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "text": {
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "dir0"
+            },
+            "layer-tooltip": true,
+            "location": {
+              "latitude": "shape_pt_lat",
+              "longitude": "shape_pt_lon",
+              "mode": "coords"
+            },
+            "name": "ruta_dir",
+            "opacity": 1,
+            "tooltip": true,
+            "type": "route"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "coords",
+          "lat": -25.3,
+          "lon": -57.6,
+          "noRepeat": false,
+          "shared": false,
+          "zoom": 12
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "hide": false,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "select *\r\nfrom transit.shapes where feed_version = 'sim-90e880e8b3e34bf1' \r\nand shape_id = concat('route_','${route_id}','_dir_','${direction}')\r\nAND 'ruta' in (${active_layer}) ",
+          "refId": "dir0"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "hide": false,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "SELECT * FROM \"transit\".\"vw_vehicle_status\" where route_id = '${route_id}'\r\nand vehicle_id in (${vehicle_id})\r\nand 'vehiculo' in (${active_layer})\r\n",
+          "refId": "colectivo"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "hide": false,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "SELECT st.*, s.stop_lat, s.stop_lon FROM transit.stop_times st\r\nLEFT JOIN transit.stops s ON st.stop_id = s.stop_id AND st.feed_version = s.feed_version\r\nWHERE st.feed_version = 'sim-1ccf8aacb9d24798' \r\nAND trip_id LIKE concat('%route_','${route_id}','_service_daily_dir_','${direction}','_seq%')\r\nAND 'paradas' in (${active_layer})",
+          "refId": "paradas"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "hide": false,
+          "meta": {
+            "builderOptions": {
+              "columns": [],
+              "database": "",
+              "limit": 1000,
+              "mode": "list",
+              "queryType": "table",
+              "table": ""
+            }
+          },
+          "pluginVersion": "4.15.0",
+          "queryType": "table",
+          "rawSql": "SELECT\r\n    vehicle_id,\r\n    round(vehicle_latitude, 3) AS validation_latitude,\r\n    round(vehicle_longitude, 3) AS validation_longitude,\r\n    validation_result,\r\n    count(1) as validaciones\r\nFROM transit.fact_fare_validations\r\nWHERE vehicle_latitude IS NOT NULL \r\n  AND vehicle_longitude IS NOT NULL\r\n  --AND validation_result in (${validation_result})\r\n  AND vehicle_id in (${vehicle_id})\r\n  AND 'validaciones' in (${active_layer})\r\nGROUP BY\r\n    vehicle_id,\r\n    round(vehicle_latitude, 3),\r\n    round(vehicle_longitude, 3),\r\n    validation_result;",
+          "refId": "validaciones"
+        }
+      ],
+      "title": "Ruta",
+      "transparent": true,
+      "type": "geomap"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "101",
+          "value": "101"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "select distinct route_id from transit.routes where feed_version = (\nselect feed_version from transit.feed_info where is_active = true\norder by loaded_at desc limit 1\n) order by route_id;",
+        "description": "Ruta especifica",
+        "label": "ruta",
+        "name": "route_id",
+        "options": [],
+        "query": "select distinct route_id from transit.routes where feed_version = (\nselect feed_version from transit.feed_info where is_active = true\norder by loaded_at desc limit 1\n) order by route_id;",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "1",
+          "value": "1"
+        },
+        "description": "Direccion de la ruta. 0 = IDA, 1 = VUELTA.",
+        "includeAll": false,
+        "label": "direccion",
+        "name": "direction",
+        "options": [
+          {
+            "selected": false,
+            "text": "0",
+            "value": "0"
+          },
+          {
+            "selected": true,
+            "text": "1",
+            "value": "1"
+          }
+        ],
+        "query": "0, 1",
+        "type": "custom"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "5",
+          "value": "5"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "select distinct vehicle_id from transit.vw_vehicle_status\nwhere route_id = '${route_id}'",
+        "description": "Colectivo",
+        "label": "vehiculo",
+        "multi": true,
+        "name": "vehicle_id",
+        "options": [],
+        "query": "select distinct vehicle_id from transit.vw_vehicle_status\nwhere route_id = '${route_id}'",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "all",
+        "current": {
+          "text": [
+            "ruta",
+            "paradas",
+            "vehiculo"
+          ],
+          "value": [
+            "ruta",
+            "paradas",
+            "vehiculo"
+          ]
+        },
+        "includeAll": false,
+        "label": "mostrar capa",
+        "multi": true,
+        "name": "active_layer",
+        "options": [
+          {
+            "selected": true,
+            "text": "ruta",
+            "value": "ruta"
+          },
+          {
+            "selected": true,
+            "text": "vehiculo",
+            "value": "vehiculo"
+          },
+          {
+            "selected": true,
+            "text": "paradas",
+            "value": "paradas"
+          }
+        ],
+        "query": "ruta, vehiculo, paradas, validaciones",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Ruta",
+  "uid": "advtrv7",
+  "version": 0
+}

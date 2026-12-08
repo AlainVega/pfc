@@ -1,0 +1,4 @@
+*
+!jars/
+!patches/
+!clickhouse-spark-runtime-4.0_2.13-0.10.0.jar

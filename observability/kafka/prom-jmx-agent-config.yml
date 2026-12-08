@@ -1,0 +1,84 @@
+# Esta configuración es la del JMX Exporter, no la de Prometheus.
+# Aquí solo van las reglas para mapear JMX. El puerto de escucha
+# (9999) y la configuración ya están en KAFKA_OPTS.
+
+startDelaySeconds: 5 # Espera 5 segundos antes del primer scrape
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  # Heartbeats KRaft: tiempos del servidor, no latencia de ida y vuelta.
+  # Los percentiles pertenecen al reservorio de JMX, no a toda una ejecución.
+  - pattern: 'kafka.network<type=RequestMetrics, name=(TotalTimeMs|RequestQueueTimeMs|LocalTimeMs|RemoteTimeMs|ResponseQueueTimeMs|ResponseSendTimeMs), request=BrokerHeartbeat><>(Mean|Max|50thPercentile|95thPercentile|99thPercentile)'
+    name: kafka_heartbeat_request_seconds
+    type: GAUGE
+    valueFactor: 0.001
+    labels:
+      stage: "$1"
+      statistic: "$2"
+  - pattern: 'kafka.network<type=RequestMetrics, name=TotalTimeMs, request=BrokerHeartbeat><>Count'
+    name: kafka_heartbeat_requests_observed_total
+    type: COUNTER
+  - pattern: 'kafka.controller<type=ControllerEventManager, name=(EventQueueTimeMs|EventQueueProcessingTimeMs)><>(Mean|Max|50thPercentile|95thPercentile|99thPercentile)'
+    name: kafka_controller_event_seconds
+    type: GAUGE
+    valueFactor: 0.001
+    labels:
+      stage: "$1"
+      statistic: "$2"
+  - pattern: 'kafka.controller<type=KafkaController, name=TimeSinceLastHeartbeatReceivedMs, broker=(\d+)><>Value'
+    name: kafka_controller_last_heartbeat_age_seconds
+    type: GAUGE
+    valueFactor: 0.001
+    labels:
+      broker_id: "$1"
+  # Permite comprobar la degradación y recuperación durante una caída de broker.
+  - pattern: 'kafka.server<type=ReplicaManager, name=(UnderReplicatedPartitions|UnderMinIsrPartitionCount|OfflineReplicaCount)><>Value'
+    name: kafka_server_replicamanager_$1
+    type: GAUGE
+  # ==================================
+  # 1. JVM Metrics (Heap, CPU, GC)
+  # ==================================
+  - pattern: "java.lang<type=GarbageCollector, name=(.+),><CollectionCount>(\\w+)"
+    name: jvm_gc_collection_count_total
+    type: COUNTER
+    labels:
+      gc: "$1"
+  - pattern: "java.lang<type=MemoryPool, name=(.+),><Usage>(\\w+)"
+    name: jvm_memory_pool_usage
+    type: GAUGE
+    labels:
+      pool: "$1"
+
+  # ==================================
+  # 2. Kafka Broker Topic Metrics (Throughput)
+  # ==================================
+  # Bytes In/Out, Messages In/Out (Contadores)
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=(.+)><>Count'
+    name: kafka_server_brokertopicmetrics_$1_total
+    type: COUNTER
+
+  # Tasas de Bytes/Messages (Rates)
+  - pattern: 'kafka.server<type=BrokerTopicMetrics, name=(.+)><>OneMinuteRate'
+    name: kafka_server_brokertopicmetrics_$1_1min_rate
+    type: GAUGE
+
+  # ==================================
+  # 3. Request/Network Metrics (Latency)
+  # ==================================
+  # Request rate and response rate (Contadores)
+  - pattern: 'kafka.network<type=(.+), name=(.+), (.+)perSec\>(Count|Value)'
+    name: kafka_network_$1_$2_total
+    type: COUNTER
+
+  # Latency (P99, Average)
+  - pattern: 'kafka.network<type=(.+), name=(.+), (.+)time\>(Value|Count)'
+    name: kafka_network_$1_$2_$3
+
+  # ==================================
+  # 4. Controller Metrics (KRaft Health)
+  # ==================================
+  # Active Controller ID, Leader Status
+  - pattern: "kafka.controller<type=KafkaController, name=(.+)><>Value"
+    name: kafka_controller_$1
+    type: GAUGE

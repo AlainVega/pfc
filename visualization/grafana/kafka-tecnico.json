@@ -1,0 +1,752 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Anotaciones y alertas",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Estado técnico del clúster Kafka KRaft de tres brokers/controladores a partir de métricas JMX recopiladas por Prometheus.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Una tarjeta por broker seleccionado. Disponible significa que Prometheus obtiene sus métricas JMX; no garantiza publicación, consumo ni réplicas sincronizadas.",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "text": "No disponible"
+                },
+                "1": {
+                  "color": "green",
+                  "text": "Disponible"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"kafka\", instance=~\"$instance\"}",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Recopilación JMX por broker",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Cantidad de brokers activos informada por el controlador KRaft. Se toma únicamente el controlador activo accesible, sin sumar copias de metadatos. Es un total del clúster y no depende del selector de brokers. Sin datos no significa cero. Para esta topología de tres nodos: 3 es normal, 2 indica degradación y menos de 2 es crítico.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "green",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "max(kafka_controller_activebrokercount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Brokers activos",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Debe existir exactamente un controlador activo en el clúster KRaft. Cuenta todos los controladores accesibles, independientemente del selector de brokers. La ausencia de métricas no se convierte en cero.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(kafka_controller_activecontrollercount{job=\"kafka\"} and on(instance, job) (up{job=\"kafka\"} == 1))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Controlador activo",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Cantidad total de tópicos conocidos por el controlador. Se toma únicamente el controlador activo accesible, sin sumar copias de metadatos. Es un total del clúster y no depende del selector de brokers. Sin datos no significa cero.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "max(kafka_controller_globaltopiccount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tópicos",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Cantidad total de particiones conocidas por el controlador. Se toma únicamente el controlador activo accesible, sin sumar copias de metadatos. Es un total del clúster y no depende del selector de brokers. Sin datos no significa cero.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "max(kafka_controller_globalpartitioncount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Particiones",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Debe permanecer en cero. Un valor mayor indica particiones sin líder disponible. Se toma únicamente el controlador activo accesible, sin sumar copias de metadatos. Es un total del clúster y no depende del selector de brokers. Sin datos no significa cero.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "max(kafka_controller_offlinepartitionscount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Particiones fuera de línea",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Tasa de mensajes recibidos por cada broker seleccionado, calculada sobre la ventana adaptativa de Grafana. Cero puede indicar ausencia de productores; no es el lag de consumidores.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 4
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(kafka_server_brokertopicmetrics_messagesinpersec_total{job=\"kafka\", instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "mensajes/s · {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Mensajes recibidos",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Bytes de entrada y salida por broker seleccionado. Estos contadores de tráfico de clientes no incluyen las métricas específicas de replicación entre brokers.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 4
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(kafka_server_brokertopicmetrics_bytesinpersec_total{job=\"kafka\", instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "entrada · {{instance}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (instance) (rate(kafka_server_brokertopicmetrics_bytesoutpersec_total{job=\"kafka\", instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "salida · {{instance}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Tráfico de red Kafka",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Estado global del clúster, independiente del selector. Los metadatos se obtienen del controlador activo accesible; los errores de metadatos se suman entre nodos accesibles y son acumulados desde su inicio, no una tasa.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "max(kafka_controller_activebrokercount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "legendFormat": "brokers activos",
+          "refId": "A"
+        },
+        {
+          "expr": "max(kafka_controller_offlinepartitionscount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "legendFormat": "particiones fuera de línea",
+          "refId": "B"
+        },
+        {
+          "expr": "max(kafka_controller_fencedbrokercount{job=\"kafka\"} and on(instance, job) ((kafka_controller_activecontrollercount{job=\"kafka\"} == 1) and on(instance, job) (up{job=\"kafka\"} == 1)))",
+          "legendFormat": "brokers aislados",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(kafka_controller_metadataerrorcount{job=\"kafka\"} and on(instance, job) (up{job=\"kafka\"} == 1))",
+          "legendFormat": "errores de metadatos",
+          "refId": "D"
+        }
+      ],
+      "title": "Estado del controlador KRaft",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Tiempo que tarda Prometheus en recopilar las métricas de cada broker seleccionado. No mide la latencia de los mensajes.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "scrape_duration_seconds{job=\"kafka\", instance=~\"$instance\"}",
+          "legendFormat": "duración · {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Calidad de la recopilación",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Número de series obtenidas desde el JMX Exporter en cada recopilación.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "min",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "scrape_samples_scraped{job=\"kafka\", instance=~\"$instance\"}",
+          "legendFormat": "muestras · {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Muestras recopiladas",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 12,
+      "options": {
+        "content": "**Clúster:** tres brokers/controladores KRaft. Los totales de brokers, tópicos y particiones se leen una sola vez desde el controlador activo; no se suman las copias publicadas por sus seguidores. Los tópicos incluyen los internos y los de ensayo.\n\n**Selector de brokers:** filtra disponibilidad JMX, mensajes, tráfico y recopilación. Los indicadores globales del clúster mantienen su alcance aunque se seleccione un solo broker.\n\n**Interpretación:** JMX disponible indica recopilación correcta, no integridad del flujo. Dos brokers activos representan degradación; tres es el estado esperado. Cero particiones fuera de línea significa que todas tienen líder, pero no demuestra que sus tres réplicas estén sincronizadas. Este tablero todavía no expone ISR ni particiones subreplicadas.\n\n**Sin datos y tasas:** sin datos no equivale a cero. Las tasas necesitan al menos dos muestras; tras iniciar Prometheus puede haber un breve período sin curvas. Sin productores, las tasas de mensajes pueden ser cero. JMX no aporta offsets de grupos consumidores: no se muestra lag de consumidores ni métricas por tópico con etiquetas.",
+        "mode": "markdown"
+      },
+      "title": "Alcance de las métricas",
+      "type": "text"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 41,
+  "tags": [
+    "kafka",
+    "kraft",
+    "prometheus",
+    "tesis",
+    "plataforma"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": "prometheus-client",
+          "value": "af5ammuptju2of"
+        },
+        "hide": 0,
+        "label": "Prometheus",
+        "name": "DS_PROMETHEUS",
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "Todos",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(up{job=\"kafka\"}, instance)",
+        "includeAll": true,
+        "label": "Brokers (métricas individuales)",
+        "multi": true,
+        "name": "instance",
+        "query": {
+          "query": "label_values(up{job=\"kafka\"}, instance)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query",
+        "description": "Filtra JMX, mensajes, tráfico y recopilación; no modifica los totales globales del clúster."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Kafka - Estado técnico",
+  "uid": "plataforma-kafka-tecnico",
+  "version": 1,
+  "weekStart": ""
+}

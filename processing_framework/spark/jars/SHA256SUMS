@@ -1,0 +1,4 @@
+5273c8bc8c0dca2211175c0d27efbd7228efae99689aac001a8e1ef8e872e9ef  processing_framework/spark/jars/commons-pool2-2.12.1.jar
+7568b998572d256f0b7bc0afdc1b7a2588b8b08415c62ce314c864a6851ae9d9  processing_framework/spark/jars/kafka-clients-3.9.1.jar
+3dd66a5e14db1989151795a67057717e472d2a1a755cf8d5ad7e53cc0fec249b  processing_framework/spark/jars/spark-sql-kafka-0-10_2.13-4.1.4-SNAPSHOT.jar
+6242cdbdd1e14b0c7fd40668aabe988ee57310517f45787864747fa31061157f  processing_framework/spark/jars/spark-token-provider-kafka-0-10_2.13-4.1.4-SNAPSHOT.jar

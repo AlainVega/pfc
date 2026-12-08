@@ -1,0 +1,276 @@
+{
+  "uid": "transporte-vehiculo-demo",
+  "title": "Transporte - Trayectoria de vehículo",
+  "description": "Trayectoria GPS y última posición de un vehículo seleccionado.",
+  "tags": [
+    "transporte",
+    "gps",
+    "trayectoria"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "7",
+          "value": "7"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT vehicle_id FROM transit.fact_vehicle_positions FINAL ORDER BY vehicle_id",
+        "description": "Selecciona el vehículo de las capas GPS históricas. No cambia automáticamente la variante ni el sentido GTFS.",
+        "includeAll": false,
+        "label": "Vehículo",
+        "multi": false,
+        "name": "vehicle_id",
+        "query": "SELECT DISTINCT vehicle_id FROM transit.fact_vehicle_positions FINAL ORDER BY vehicle_id",
+        "refresh": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "7",
+          "value": "7"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT route_id FROM transit.trips WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "description": "Variante de la versión GTFS activa más recientemente cargada; si no hay activa, usa la última cargada. Su route_color define el color de la geometría.",
+        "includeAll": false,
+        "label": "Variante GTFS",
+        "multi": false,
+        "name": "gtfs_route_id",
+        "query": "SELECT DISTINCT route_id FROM transit.trips WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "route_7_dir_0",
+          "value": "route_7_dir_0"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT shape_id FROM transit.trips WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1) AND route_id = '${gtfs_route_id}' ORDER BY shape_id",
+        "description": "Geometría disponible para la variante elegida. Comparar visualmente con el GPS no demuestra cumplimiento del recorrido.",
+        "includeAll": false,
+        "label": "Sentido GTFS",
+        "multi": false,
+        "name": "gtfs_shape_id",
+        "query": "SELECT DISTINCT shape_id FROM transit.trips WHERE feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1) AND route_id = '${gtfs_route_id}' ORDER BY shape_id",
+        "refresh": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Trayectoria GPS",
+      "description": "Las capas GPS usan todo el histórico del vehículo, no el rango de Grafana. La geometría y route_color provienen de la misma versión GTFS: activa más recientemente cargada, o última cargada si ninguna está activa. Color ausente o inválido: blanco. route_text_color no colorea la línea. La selección manual de GTFS no demuestra asignación automática.",
+      "type": "geomap",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 24,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT vehicle_id, latitude, longitude, event_time FROM transit.fact_vehicle_positions FINAL WHERE vehicle_id = '${vehicle_id}' ORDER BY event_time",
+          "refId": "A"
+        },
+        {
+          "format": "table",
+          "rawSql": "SELECT vehicle_id, latitude, longitude, route_id, speed, event_time FROM transit.fact_vehicle_positions FINAL WHERE vehicle_id = '${vehicle_id}' ORDER BY event_time DESC LIMIT 1",
+          "refId": "B"
+        },
+        {
+          "format": "table",
+          "rawSql": "SELECT DISTINCT t.route_id, t.shape_id,\n    s.shape_pt_lat AS latitude, s.shape_pt_lon AS longitude,\n    s.shape_pt_sequence, if(match(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')), '^[0-9A-Fa-f]{6}$'), concat('#', upper(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')))), '#FFFFFF') AS route_color\nFROM transit.trips AS t\nINNER JOIN transit.shapes AS s ON s.shape_id = t.shape_id AND s.feed_version = t.feed_version\nLEFT JOIN transit.routes AS r ON r.route_id = t.route_id AND r.feed_version = t.feed_version\nWHERE t.feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1)\n  AND t.route_id = '${gtfs_route_id}' AND t.shape_id = '${gtfs_shape_id}'\nORDER BY s.shape_pt_sequence\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "C"
+        },
+        {
+          "refId": "GTFS_COLOR",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT DISTINCT if(match(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')), '^[0-9A-Fa-f]{6}$'), concat('#', upper(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')))), '#FFFFFF') AS gtfs_value, if(match(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')), '^[0-9A-Fa-f]{6}$'), concat('#', upper(trimBoth(replaceAll(ifNull(toString(r.route_color), ''), char(0), '')))), '#FFFFFF') AS gtfs_color FROM transit.routes r WHERE r.feed_version = (SELECT feed_version FROM transit.feed_info FINAL ORDER BY is_active DESC, loaded_at DESC, feed_version DESC LIMIT 1) AND r.route_id = '${gtfs_route_id}' SETTINGS max_execution_time=15, max_memory_usage=1073741824"
+        }
+      ],
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": -25.3,
+          "lon": -57.6,
+          "zoom": 12
+        },
+        "basemap": {
+          "config": {
+            "server": "custom",
+            "url": "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=CONFIGURAR_EN_GRAFANA",
+            "showLabels": true,
+            "theme": "auto"
+          },
+          "name": "Layer 0",
+          "type": "esri-xyz",
+          "noRepeat": false,
+          "opacity": 1
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#5794F2"
+                },
+                "size": {
+                  "fixed": 4
+                },
+                "opacity": 0.8
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "Recorrido GPS",
+            "type": "route"
+          },
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "field": "route_color",
+                  "fixed": "#FFFFFF"
+                },
+                "opacity": 1,
+                "size": {
+                  "fixed": 4
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "C"
+            },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "Ruta GTFS",
+            "type": "route"
+          },
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#73BF69"
+                },
+                "size": {
+                  "fixed": 12
+                },
+                "opacity": 1
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "Posición actual",
+            "tooltip": true,
+            "type": "markers"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        }
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "GTFS_COLOR",
+            "applyTo": {
+              "id": "byName",
+              "options": "route_color"
+            },
+            "mappings": [
+              {
+                "fieldName": "gtfs_value",
+                "handlerKey": "mappings.value",
+                "reducerId": "allValues"
+              },
+              {
+                "fieldName": "gtfs_color",
+                "handlerKey": "mappings.color",
+                "reducerId": "allValues"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "route_color"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FFFFFF"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,609 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Evalúa frescura, volumen, latencia y correspondencia entre las posiciones GPS y el GTFS Schedule. Consultas acotadas con precisión de milisegundos; los indicadores sin observaciones no se sustituyen por porcentajes o medias de cero.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Posiciones recibidas",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT count() FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Vehículos observados",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(vehicle_id) FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Correspondencia con GTFS",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT round(100 * countIf(gtfs_route_matched = 1) / nullIf(count(), 0), 2) FROM transit.vw_vehicle_positions_gtfs WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Porcentaje de posiciones con una ruta única en la versión GTFS resuelta. Coincidir con el catálogo no implica que la posición esté sobre la geometría ni dentro de horario."
+    },
+    {
+      "id": 4,
+      "title": "Latencia P95 del pipeline",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(dateDiff('millisecond', received_at, stored_at)) FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Diferencia entre el timestamp Kafka guardado en received_at y la marca stored_at de ClickHouse. No incluye el refresco visual ni mide tiempo exclusivo de Spark."
+    },
+    {
+      "id": 5,
+      "title": "Posiciones procesadas por intervalo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, count() AS posiciones FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Vehículos únicos por intervalo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, uniqExact(vehicle_id) AS vehiculos FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Resultado de asociación GPS–GTFS",
+      "type": "piechart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT route_match_status AS estado, count() AS posiciones FROM transit.vw_vehicle_positions_gtfs WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) GROUP BY estado ORDER BY posiciones DESC SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Rutas con más posiciones sin correspondencia",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT route_id AS ruta, count() AS posiciones FROM transit.vw_vehicle_positions_gtfs WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND gtfs_route_matched = 0 GROUP BY ruta ORDER BY posiciones DESC LIMIT 15 SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "xTickLabelRotation": 0
+      },
+      "description": "Clasifica por cantidad de posiciones sin correspondencia, no por porcentaje de fallos; se limita a 15 rutas."
+    },
+    {
+      "id": 9,
+      "title": "Cobertura histórica de rutas GTFS activas",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT agency_id AS agencia, route_id AS ruta, route_short_name AS linea, position_count AS posiciones, vehicle_count AS vehiculos, last_position_at AS ultima_posicion, if(has_vehicle_positions = 1, 'Con datos', 'Sin datos') AS cobertura FROM transit.vw_gtfs_route_coverage WHERE ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) ORDER BY has_vehicle_positions ASC, posiciones DESC SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Acumulado histórico de las versiones activas; este panel no se limita al período seleccionado. All permite incluir rutas sin GPS."
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "agencia",
+        "label": "Empresa",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT agency_id FROM transit.fact_vehicle_positions ORDER BY agency_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT agency_id FROM transit.fact_vehicle_positions ORDER BY agency_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "allValue": "'__todos__'",
+        "description": "Filtra por el identificador de empresa declarado en los GPS. No selecciona por sí solo una versión GTFS."
+      },
+      {
+        "name": "ruta",
+        "label": "Ruta",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT route_id FROM transit.fact_vehicle_positions WHERE ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT route_id FROM transit.fact_vehicle_positions WHERE ('__todos__' IN (${agencia:sqlstring}) OR agency_id IN (${agencia:sqlstring})) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "allValue": "'__todos__'",
+        "description": "Rutas disponibles para la empresa elegida. El catálogo de opciones proviene del histórico GPS, no necesariamente del período visible."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Calidad GPS y cobertura GTFS",
+  "uid": "transporte-calidad-gps-gtfs",
+  "version": 0,
+  "weekStart": "monday"
+}

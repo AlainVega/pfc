@@ -1,0 +1,4 @@
+<clickhouse>
+  <interserver_http_host>clickhouse-replica-2</interserver_http_host>
+  <macros><shard>01</shard><replica>clickhouse-2</replica></macros>
+</clickhouse>

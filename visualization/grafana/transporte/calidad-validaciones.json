@@ -1,0 +1,494 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Calidad de ubicación, GTFS y expedición. En modo directo la ubicación procede de la validación; los históricos conservan la asociación GPS. No expone tarjetas.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Sin ubicación válida",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf(position_matched = 0) FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Contexto directo ausente o inválido, o GPS histórico no asociado. El desglose distingue sin_ubicacion_origen de GPS ausente, vencido o ambiguo."
+    },
+    {
+      "id": 2,
+      "title": "Sin ruta GTFS",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf(gtfs_route_matched = 0) FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "La ubicación y sus identificadores no permiten verificar una ruta GTFS única. En modo directo se exige también que la agencia coincida con la ruta."
+    },
+    {
+      "id": 3,
+      "title": "Sin expedición",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf(run_id IS NULL) FROM transit.vw_fare_validations_runs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "No existe una expedición no ambigua compatible con vehículo, tiempo, ruta y versión. Los históricos heredan el vínculo GPS. No demuestra ausencia de servicio."
+    },
+    {
+      "id": 4,
+      "title": "Antigüedad GPS P95 (históricos)",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNull(0.95)(matched_position_age_seconds) FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE position_source != 'evento' AND event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND matched_position_age_seconds IS NOT NULL SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Solo filas históricas con asociación GPS. Excluye el modo directo, cuya edad cero es una convención y no una medición. No mide latencia de procesamiento."
+    },
+    {
+      "id": 5,
+      "title": "Cobertura de asociación por intervalo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, round(100 * countIf(position_matched = 1) / nullIf(count(), 0), 2) AS con_gps_pct, round(100 * countIf(gtfs_route_matched = 1) / nullIf(count(), 0), 2) AS con_gtfs_pct FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Porcentajes sobre todas las validaciones: contexto de ubicación válido y correspondencia GTFS. Incluye origen directo e históricos; con_gps_pct es el alias histórico del indicador de ubicación."
+    },
+    {
+      "id": 6,
+      "title": "Estado de ubicación",
+      "type": "piechart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT position_match_status AS estado, count() AS validaciones FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY estado SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Emisores con más validaciones sin ubicación",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT toString(device_id) AS dispositivo, countIf(position_matched = 0) AS sin_gps FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY dispositivo HAVING sin_gps > 0 ORDER BY sin_gps DESC LIMIT 20 SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none"
+      },
+      "description": "device_id contiene el código histórico de emisor JAHA/MAS, no un identificador de dispositivo. Cuenta eventos sin ubicación válida; no es una tasa de fallos."
+    },
+    {
+      "id": 8,
+      "title": "Resumen de calidad por vehículo",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT vehicle_id AS vehiculo, count() AS validaciones, countIf(position_matched = 0) AS sin_gps, countIf(gtfs_route_matched = 0) AS sin_gtfs, round(avgOrNullIf(matched_position_age_seconds, matched_position_age_seconds IS NOT NULL), 2) AS antiguedad_media_s FROM transit.vw_fare_validations_gtfs_scoped(vehicle_prefix='', from_ms=${__from}, to_ms=${__to}) WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) GROUP BY vehiculo ORDER BY sin_gps DESC, validaciones DESC SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Calidad de validaciones",
+  "uid": "transporte-calidad-validaciones",
+  "version": 0,
+  "weekStart": "monday"
+}

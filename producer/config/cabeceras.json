@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "cabeceras": {
+    "1": {
+      "latitude": -25.298967,
+      "longitude": -57.664865,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "2": {
+      "latitude": -25.298979,
+      "longitude": -57.664823,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "3": {
+      "latitude": -25.284942,
+      "longitude": -57.707723,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "4": {
+      "latitude": -25.302041,
+      "longitude": -57.621253,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 4, 56 y 60; no contrastada con una fuente oficial.",
+      "review_note": "El vértice más cercano queda a 75,76 m y hay dos visitas a la zona de 200 m. Revisar la posición exacta del corte; la declaración identifica la cabecera, pero no distingue por sí sola ambas pasadas."
+    },
+    "5": {
+      "latitude": -25.284515,
+      "longitude": -57.654018,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "6": {
+      "latitude": -25.284607,
+      "longitude": -57.654157,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "7": {
+      "latitude": -25.301685,
+      "longitude": -57.628248,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "12": {
+      "latitude": -25.3233,
+      "longitude": -57.64,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 12, 13 y 14; no contrastada con una fuente oficial."
+    },
+    "13": {
+      "latitude": -25.3197,
+      "longitude": -57.6409,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 12, 13 y 14; no contrastada con una fuente oficial."
+    },
+    "14": {
+      "latitude": -25.3232,
+      "longitude": -57.6398,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 12, 13 y 14; no contrastada con una fuente oficial."
+    },
+    "15": {
+      "latitude": -25.3232,
+      "longitude": -57.6399,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 15, 16 y 18; no contrastada con una fuente oficial."
+    },
+    "16": {
+      "latitude": -25.3231,
+      "longitude": -57.6399,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 15, 16 y 18; no contrastada con una fuente oficial."
+    },
+    "17": {
+      "latitude": -25.3232,
+      "longitude": -57.6399,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 17 y 21; no contrastada con una fuente oficial."
+    },
+    "18": {
+      "latitude": -25.3232,
+      "longitude": -57.6398,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 15, 16 y 18; no contrastada con una fuente oficial."
+    },
+    "19": {
+      "latitude": -25.3231,
+      "longitude": -57.6397,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 19 y 20; no contrastada con una fuente oficial."
+    },
+    "20": {
+      "latitude": -25.3232,
+      "longitude": -57.6398,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 19 y 20; no contrastada con una fuente oficial."
+    },
+    "21": {
+      "latitude": -25.3232,
+      "longitude": -57.6399,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 17 y 21; no contrastada con una fuente oficial."
+    },
+    "22": {
+      "latitude": -25.355,
+      "longitude": -57.6352,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 22, 23 y 30; no contrastada con una fuente oficial."
+    },
+    "23": {
+      "latitude": -25.3553,
+      "longitude": -57.6353,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 22, 23 y 30; no contrastada con una fuente oficial."
+    },
+    "29": {
+      "latitude": -25.306827,
+      "longitude": -57.637527,
+      "review_note": "",
+      "source": "Cabecera corregida por el usuario en la revisión posterior; no contrastada con fuente oficial."
+    },
+    "30": {
+      "latitude": -25.3151,
+      "longitude": -57.6443,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 22, 23 y 30; no contrastada con una fuente oficial."
+    },
+    "31": {
+      "latitude": -25.3148,
+      "longitude": -57.6432,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 31 y 35; no contrastada con una fuente oficial."
+    },
+    "35": {
+      "latitude": -25.233,
+      "longitude": -57.5383,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 31 y 35; no contrastada con una fuente oficial."
+    },
+    "37": {
+      "latitude": -25.3030358518965,
+      "longitude": -57.6518522911483,
+      "source": "Punto B del mapa confirmado por el usuario durante la revisión de la ruta 37; no contrastado con una fuente oficial."
+    },
+    "46": {
+      "latitude": -25.233642,
+      "longitude": -57.539534,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "56": {
+      "latitude": -25.20205,
+      "longitude": -57.554149,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 4, 56 y 60; no contrastada con una fuente oficial."
+    },
+    "60": {
+      "latitude": -25.296459,
+      "longitude": -57.668084,
+      "source": "Ubicación indicada por el usuario durante la revisión de los ramales 4, 56 y 60; no contrastada con una fuente oficial."
+    },
+    "64": {
+      "latitude": -25.215949,
+      "longitude": -57.469822,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "65": {
+      "latitude": -25.187695,
+      "longitude": -57.463967,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "72": {
+      "latitude": -25.244526,
+      "longitude": -57.580492,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "74": {
+      "latitude": -25.272942,
+      "longitude": -57.585679,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "75": {
+      "latitude": -25.273541,
+      "longitude": -57.585824,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "76": {
+      "latitude": -25.304949,
+      "longitude": -57.647312,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "77": {
+      "latitude": -25.306737,
+      "longitude": -57.647445,
+      "review_note": "El usuario confirmó B. Esta confirmación no identifica una pasada concreta del trazado.",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "86": {
+      "latitude": -25.445921,
+      "longitude": -57.529743,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "94": {
+      "latitude": -25.214248,
+      "longitude": -57.471231,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "113": {
+      "latitude": -25.316226,
+      "longitude": -57.648568,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "116": {
+      "latitude": -25.315875,
+      "longitude": -57.649133,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "132": {
+      "latitude": -25.396841,
+      "longitude": -57.562026,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "136": {
+      "latitude": -25.269405,
+      "longitude": -57.60343,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "140": {
+      "latitude": -25.315028,
+      "longitude": -57.648847,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "144": {
+      "latitude": -25.314992,
+      "longitude": -57.648897,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "145": {
+      "latitude": -25.3153484062109,
+      "longitude": -57.6492097461596,
+      "review_note": "Regreso B→A sintético: inversión del trazado A→B autorizada para simulación; no representa un itinerario de vuelta comprobado.",
+      "source": "Punto final del GeoJSON elegido como B por instrucción del usuario.",
+      "retorno_sintetico": true
+    },
+    "156": {
+      "latitude": -25.307655,
+      "longitude": -57.476209,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "159": {
+      "latitude": -25.303023,
+      "longitude": -57.651794,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "160": {
+      "latitude": -25.303033,
+      "longitude": -57.651809,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    },
+    "161": {
+      "latitude": -25.302994,
+      "longitude": -57.651799,
+      "review_note": "",
+      "source": "Cabecera indicada por el usuario en la página de revisión; no contrastada con una fuente oficial."
+    }
+  }
+}

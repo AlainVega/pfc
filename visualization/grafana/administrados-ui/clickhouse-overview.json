@@ -1,0 +1,2223 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Salud de ambos servidores ClickHouse y detalles por réplica. Replicación únicamente para tablas configuradas con motor replicado; Keeper único.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "options": {
+        "content": "Las tablas **ReplicatedMergeTree** se copian mediante **Keeper**. Las tablas de transporte existentes siguen en el servidor original: añadir un nodo no las replica automáticamente.\n\nLa escritura de ensayo usa cambio automático de destino y confirmación local. Con un nodo detenido queda una sola copia hasta la sincronización. **Keeper es único** en este ensayo. Los clientes productivos aún apuntan a `clickhouse`.\n\nLos paneles superiores muestran ambos nodos. El selector cambia los detalles SQL; si ese servidor está detenido, sus consultas fallarán aunque el otro siga disponible.",
+        "mode": "markdown"
+      },
+      "title": "Dos servidores; alcance de la replicación",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "af5ammuptju2of"
+      },
+      "description": "1: Prometheus puede consultar el endpoint de métricas; 0: no puede. No prueba por sí solo que una inserción funcione.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 101,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af5ammuptju2of"
+          },
+          "expr": "up{job=\"clickhouse\"}",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Disponibilidad de los servidores",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "af5ammuptju2of"
+      },
+      "description": "Cantidad local de réplicas de tablas en solo lectura; puede indicar pérdida de la sesión con Keeper.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 102,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af5ammuptju2of"
+          },
+          "expr": "ClickHouseMetrics_ReadonlyReplica{job=\"clickhouse\"}",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tablas replicadas en solo lectura",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "af5ammuptju2of"
+      },
+      "description": "Tareas pendientes sumadas entre tablas replicadas de cada servidor. No equivale a eventos perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "id": 103,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af5ammuptju2of"
+          },
+          "expr": "ClickHouseAsyncMetrics_ReplicasSumQueueSize{job=\"clickhouse\"}",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Cola de replicación",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "af5ammuptju2of"
+      },
+      "description": "Retraso máximo informado por las tablas replicadas del nodo; no mide latencia extremo a extremo.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "id": 104,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af5ammuptju2of"
+          },
+          "expr": "ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay{job=\"clickhouse\"}",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Retraso máximo de replicación",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Una fila por tabla local replicada. Réplicas activas depende de sesiones Keeper, no es una auditoría de igualdad de datos. Cola=0 debe acompañarse de una comprobación de integridad. Las tablas no replicadas no aparecen.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 105,
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT database, table, replica_name, total_replicas, active_replicas, is_readonly, is_session_expired, queue_size, absolute_delay FROM system.replicas ORDER BY database, table SETTINGS max_execution_time=15",
+          "refId": "A"
+        }
+      ],
+      "title": "Estado de las tablas replicadas · servidor seleccionado",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 25
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "meta": {},
+          "pluginVersion": "4.15.0",
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_Query) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Queries/second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 25
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_OSCPUVirtualTimeMicroseconds) / $rounding) / 1000000 AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Usage (cores)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 33
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(CurrentMetric_Query) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Queries Running",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 33
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(CurrentMetric_Merge) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Merges Running",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 41
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_SelectedBytes) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Selected Bytes/second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 41
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_OSIOWaitMicroseconds) / $rounding) / 1000000 AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "IO Wait",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 49
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_OSCPUWaitMicroseconds) / $rounding) / 1000000 AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Wait",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 49
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(value) AS value\nFROM merge('system', '^asynchronous_metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to AND metric = 'OSUserTimeNormalized'\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "OS CPU Usage (Userspace)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 57
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(value) AS value\nFROM merge('system', '^asynchronous_metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to AND metric = 'OSSystemTimeNormalized'\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "OS CPU Usage (Kernel)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 57
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_OSReadBytes) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Read From Disk",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 65
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_OSReadChars) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Read From Filesystem",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 65
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(CurrentMetric_MemoryTracking) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory (tracked)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 73
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t,\n  avg(CurrentMetric_MarkCacheBytes + CurrentMetric_UncompressedCacheBytes) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "In-Memory Caches (bytes)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 73
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(value) AS value\nFROM merge('system', '^asynchronous_metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to AND metric = 'LoadAverage15'\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Load Average (15 minutes)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "rowsps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 81
+      },
+      "id": 15,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_SelectedRows) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Selected Rows/second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Suma de los incrementos ProfileEvent dividida por los segundos del intervalo. Solo intervalos completos dentro del rango; los extremos parciales se omiten. Un intervalo sin muestras no se rellena con cero. No reconstruye eventos de registros perdidos.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "rowsps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 81
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, (sum(ProfileEvent_InsertedRows) / $rounding) AS value\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t HAVING t >= from AND t + INTERVAL $rounding SECOND <= to ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Inserted Rows/second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 89
+      },
+      "id": 17,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, avg(value) AS value\nFROM merge('system', '^asynchronous_metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to AND metric = 'TotalPartsOfMergeTreeTables'\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Total MergeTree Parts",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 89
+      },
+      "id": 18,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t, max(value) AS value\nFROM merge('system', '^asynchronous_metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to AND metric = 'MaxPartCountForPartition'\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Max Parts For Partition",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${replica}"
+      },
+      "description": "Agrega valores instantáneos registrados dentro del rango de Grafana. No rellena huecos con cero; la etiqueta del intervalo puede preceder al inicio del rango.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 97
+      },
+      "id": 19,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${replica}"
+          },
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "WITH toDateTime($__fromTime) AS from, toDateTime($__toTime) AS to\nSELECT toStartOfInterval(event_time, INTERVAL $rounding SECOND) AS t,\n  max(CurrentMetric_TCPConnection)          AS TCP_Connections,\n  max(CurrentMetric_MySQLConnection)        AS MySQL_Connections,\n  max(CurrentMetric_HTTPConnection)         AS HTTP_Connections,\n  max(CurrentMetric_InterserverConnection)  AS Interserver_Connections\nFROM merge('system', '^metric_log')\nWHERE event_date BETWEEN toDate(from) AND toDate(to) AND event_time BETWEEN from AND to\nGROUP BY t ORDER BY t\nSETTINGS max_execution_time=15, max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "title": "Concurrent Network Connections",
+      "type": "timeseries"
+    }
+  ],
+  "preload": false,
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": [
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "clickhouse",
+          "value": "clickhouse-replica-1"
+        },
+        "description": "Selecciona el servidor para métricas SQL y tablas replicadas. Los paneles Prometheus siempre muestran ambos nodos.",
+        "label": "Servidor de detalle",
+        "name": "replica",
+        "options": [
+          {
+            "selected": true,
+            "text": "clickhouse",
+            "value": "clickhouse-replica-1"
+          },
+          {
+            "selected": false,
+            "text": "clickhouse-replica-2",
+            "value": "clickhouse-replica-2"
+          }
+        ],
+        "query": "clickhouse : clickhouse-replica-1, clickhouse-replica-2 : clickhouse-replica-2",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "60",
+          "value": "60"
+        },
+        "description": "Tamaño del intervalo de agrupación en segundos. Las tasas omiten intervalos parciales; un rango menor que este valor puede no mostrar tasas.",
+        "label": "Rounding (seconds)",
+        "name": "rounding",
+        "options": [
+          {
+            "text": "10s",
+            "value": "10"
+          },
+          {
+            "text": "1m",
+            "value": "60"
+          },
+          {
+            "text": "5m",
+            "value": "300"
+          },
+          {
+            "text": "1h",
+            "value": "3600"
+          }
+        ],
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "ClickHouse Overview",
+  "uid": "clickhouse-overview",
+  "version": 1
+}

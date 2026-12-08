@@ -1,0 +1,94 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka-broker-1:9999', 'kafka-broker-2:9999', 'kafka-broker-3:9999']
+    metrics_path: '/metrics'
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['prometheus:9090']
+    metrics_path: '/metrics'
+
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+    metrics_path: '/metrics'
+
+  - job_name: 'promtail'
+    static_configs:
+      - targets: ['promtail:9080']
+    metrics_path: '/metrics'
+
+  - job_name: 'grafana'
+    static_configs:
+      - targets: ['grafana:3000']
+    metrics_path: '/metrics'
+
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    metrics_path: '/metrics'
+
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    metrics_path: '/metrics'
+
+  - job_name: 'database-metrics-exporter'
+    static_configs:
+      - targets: ['airflow-postgresql-exporter:9187']
+    metrics_path: '/metrics'
+
+  # 2. Métricas del Master (Estado del Cluster)
+  - job_name: 'spark-master'
+    metrics_path: '/metrics/master/prometheus'
+    static_configs:
+      - targets: ['spark-master:8088']
+
+  # 3. Métricas de las Aplicaciones en el Master
+  - job_name: 'spark-applications'
+    metrics_path: '/metrics/applications/prometheus'
+    static_configs:
+      - targets: ['spark-master:8088']
+
+  # Métricas de ejecutores publicadas por la interfaz de Spark Connect.
+  - job_name: 'spark-connect'
+    metrics_path: '/metrics/executors/prometheus/'
+    static_configs:
+      - targets: ['spark-connect:4040']
+
+  - job_name: 'spark-streaming'
+    static_configs:
+      - targets: ['spark-streaming-exporter:9103']
+
+  # 4. Métricas del Worker (Uso de recursos del nodo)
+  - job_name: 'spark-worker'
+    metrics_path: '/metrics/prometheus'
+    static_configs:
+      - targets: ['spark-worker-1:8089', 'spark-worker-2:8090']
+
+  - job_name: 'airflow'
+    scheme: 'http'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['airflow-statsd-exporter:9102']
+        labels:
+          airflow_id: 'airflow'
+  
+  - job_name: clickhouse
+    static_configs:
+    - targets:
+        - clickhouse-replica-1:9363
+        - clickhouse-replica-2:9363
+
+  - job_name: clickhouse_keeper
+    static_configs:
+      - targets: ["clickhouse-keeper:9363"]
+
+  - job_name: clickhouse_proxy
+    static_configs:
+      - targets: ["clickhouse-proxy:8404"]

@@ -1,0 +1,510 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Frescura de la última posición GPS respecto al reloj actual. Solo la serie de actividad respeta el rango histórico; los demás paneles muestran estado actual. Los vehículos pertenecen al histórico disponible, sin un padrón de flota operativa esperada.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Vehículos ≤ 1 minuto",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf((dateDiff('millisecond', last_event_time, now64(3)) / 1000.) BETWEEN 0 AND 60) FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida."
+    },
+    {
+      "id": 2,
+      "title": "Vehículos ≤ 5 minutos",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf((dateDiff('millisecond', last_event_time, now64(3)) / 1000.) BETWEEN 0 AND 300) FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida."
+    },
+    {
+      "id": 3,
+      "title": "Último GPS de hace más de 15 min",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT countIf((dateDiff('millisecond', last_event_time, now64(3)) / 1000.) > 900) FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida."
+    },
+    {
+      "id": 4,
+      "title": "Antigüedad P95",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT quantileExactOrNullIf(0.95)((dateDiff('millisecond', last_event_time, now64(3)) / 1000.), (dateDiff('millisecond', last_event_time, now64(3)) / 1000.) >= 0) FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida. P95 calculado solo sobre edades no negativas; sin observaciones queda vacío."
+    },
+    {
+      "id": 5,
+      "title": "Vehículos observados en el período",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(event_time) AS time, uniqExact(vehicle_id) AS vehiculos FROM transit.fact_vehicle_positions FINAL WHERE event_time >= fromUnixTimestamp64Milli(${__from}) AND event_time <= fromUnixTimestamp64Milli(${__to}) AND agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Histórico dentro del rango seleccionado, deduplicado por identidad Kafka. Los filtros se aplican a la empresa/ruta de cada evento, que puede diferir de la última posición."
+    },
+    {
+      "id": 6,
+      "title": "Estado de frescura",
+      "type": "piechart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT multiIf((dateDiff('millisecond', last_event_time, now64(3)) / 1000.) < 0, 'Fecha GPS futura', (dateDiff('millisecond', last_event_time, now64(3)) / 1000.) <= 60, '≤ 1 min', (dateDiff('millisecond', last_event_time, now64(3)) / 1000.) <= 300, '1–5 min', (dateDiff('millisecond', last_event_time, now64(3)) / 1000.) <= 900, '5–15 min', '> 15 min') AS estado, count() AS vehiculos FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) GROUP BY estado SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida."
+    },
+    {
+      "id": 7,
+      "title": "Vehículos con información más antigua",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT vehicle_id AS vehiculo, agency_id AS empresa, route_id AS ruta, last_event_time AS ultimo_evento, (dateDiff('millisecond', last_event_time, now64(3)) / 1000.) AS antiguedad_segundos, current_speed * 3.6 AS velocidad_kmh FROM transit.vw_vehicle_status WHERE agency_id IN (${agencia:sqlstring}) AND route_id IN (${ruta:sqlstring}) ORDER BY antiguedad_segundos DESC LIMIT 200 SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "antiguedad_segundos"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Estado actual: última posición conocida de cada vehículo respecto al reloj actual, independiente del rango de Grafana. No acredita disponibilidad del servicio. Se distinguen fechas GPS futuras; no se cuentan como frescas. Los filtros corresponden a la última empresa/ruta conocida."
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "agencia",
+        "label": "Empresa",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT agency_id FROM transit.fact_vehicle_positions ORDER BY agency_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT agency_id FROM transit.fact_vehicle_positions ORDER BY agency_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "En los indicadores actuales filtra la última empresa conocida; en la serie histórica, la empresa de cada evento."
+      },
+      {
+        "name": "ruta",
+        "label": "Ruta",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT route_id FROM transit.fact_vehicle_positions WHERE agency_id IN (${agencia:sqlstring}) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT route_id FROM transit.fact_vehicle_positions WHERE agency_id IN (${agencia:sqlstring}) ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "Opciones según la empresa elegida. En estado actual usa la última ruta conocida, que puede diferir de rutas recorridas anteriormente."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Frescura de datos",
+  "uid": "transporte-frescura-datos",
+  "version": 0,
+  "weekStart": "monday"
+}

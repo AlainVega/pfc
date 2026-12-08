@@ -1,0 +1,611 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Presenta las expediciones inferidas o simuladas y su asociación con viajes GTFS. No representa todavía el cumplimiento oficial del servicio. Consultas acotadas con precisión de milisegundos; los indicadores sin observaciones no se sustituyen por porcentajes o medias de cero.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Expediciones",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT count() FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Cuenta expediciones cuyo inicio está dentro del período seleccionado, incluidas las que aún no cerraron. No cuenta vueltas completas ni todas las expediciones que se solapan con el período."
+    },
+    {
+      "id": 2,
+      "title": "Vehículos",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(vehicle_id) FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Asociadas con viaje GTFS",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT round(100 * countIf(trip_id IS NOT NULL) / nullIf(count(), 0), 2) FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Una asignación de viaje GTFS indica correspondencia con la programación; no demuestra puntualidad ni cumplimiento oficial del servicio."
+    },
+    {
+      "id": 4,
+      "title": "Duración media",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT avgOrNull(dateDiff('millisecond', started_at, ended_at) / 60000.) FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) AND ended_at IS NOT NULL SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Duración en minutos decimales, calculada con milisegundos. Solo expediciones cerradas tienen duración; sin observaciones no hay media."
+    },
+    {
+      "id": 5,
+      "title": "Expediciones iniciadas por intervalo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(started_at) AS time, count() AS expediciones FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Duración media por intervalo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(started_at) AS time, avgOrNull(dateDiff('millisecond', started_at, ended_at) / 60000.) AS minutos FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) AND ended_at IS NOT NULL GROUP BY time ORDER BY time SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Duración en minutos decimales, calculada con milisegundos. Solo expediciones cerradas tienen duración; sin observaciones no hay media."
+    },
+    {
+      "id": 7,
+      "title": "Método de asignación",
+      "type": "piechart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT assignment_method AS metodo, count() AS expediciones FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) GROUP BY metodo ORDER BY expediciones DESC SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "description": "Describe cómo se asignó la expedición. Una inferencia desde GPS y geometría no es una declaración del operador."
+    },
+    {
+      "id": 8,
+      "title": "Expediciones por ruta",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT route_id AS ruta, count() AS expediciones FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) GROUP BY ruta ORDER BY expediciones DESC LIMIT 15 SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "xTickLabelRotation": 0
+      }
+    },
+    {
+      "id": 9,
+      "title": "Detalle de expediciones",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-transit-ha"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-transit-ha"
+          },
+          "editorType": "sql",
+          "format": "table",
+          "queryType": "table",
+          "rawSql": "SELECT run_id AS expedicion, vehicle_id AS vehiculo, route_id AS ruta, direction_id AS sentido, trip_id AS viaje_gtfs, toString(service_date) AS fecha_servicio, started_at AS inicio, ended_at AS fin, dateDiff('millisecond', started_at, ended_at) / 60000. AS duracion_minutos, assignment_method AS metodo FROM transit.vw_service_runs_current WHERE started_at >= fromUnixTimestamp64Milli(${__from}) AND started_at <= fromUnixTimestamp64Milli(${__to}) AND ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) AND ('__todos__' IN (${vehiculo:sqlstring}) OR vehicle_id IN (${vehiculo:sqlstring})) ORDER BY inicio DESC SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Duración en minutos decimales, calculada con milisegundos. Solo expediciones cerradas tienen duración; sin observaciones no hay media."
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": [
+    "tesis",
+    "transporte",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "ruta",
+        "label": "Ruta",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT route_id FROM transit.service_runs ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT route_id FROM transit.service_runs ORDER BY route_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "allValue": "'__todos__'",
+        "description": "Filtra la ruta asignada a la expedición. Las opciones provienen del histórico de expediciones, no solo del período visible."
+      },
+      {
+        "name": "vehiculo",
+        "label": "Vehículo",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-transit-ha"
+        },
+        "definition": "SELECT DISTINCT vehicle_id FROM transit.service_runs WHERE ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) ORDER BY vehicle_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "query": "SELECT DISTINCT vehicle_id FROM transit.service_runs WHERE ('__todos__' IN (${ruta:sqlstring}) OR route_id IN (${ruta:sqlstring})) ORDER BY vehicle_id SETTINGS max_execution_time=15,max_memory_usage=1073741824",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "allValue": "'__todos__'",
+        "description": "Opciones dependientes de Ruta. Los paneles incluyen expediciones cuyo inicio está en el período seleccionado."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Transporte - Expediciones detectadas",
+  "uid": "transporte-expediciones-detectadas",
+  "version": 0,
+  "weekStart": "monday"
+}

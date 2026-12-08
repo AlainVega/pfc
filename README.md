@@ -67,8 +67,9 @@ El inicializador de Grafana comprueba las fuentes e importa los tableros que fal
      --vehiculos 100 --intervalo 10 --duracion 120
    ```
 
-3. En Kafka UI observá los tópicos `ubicaciones_gps_protobuf` y `validaciones`. En Grafana abrí **Mapa** en la carpeta de transporte y seleccioná los últimos 15 minutos. Las ubicaciones y el mapa de calor de validaciones se pueden consultar desde las primeras escrituras. La detección de una expedición requiere que el vehículo complete el recorrido previsto por el detector.
-4. Cuando termine el productor y se procese el último lote, ejecutá en Airflow `detener_stream_transporte` y `detener_stream_expediciones`. Podés consultar los datos ya almacenados con las consultas de streaming detenidas.
+3. En Kafka UI observá los tópicos `ubicaciones_gps_protobuf` y `validaciones`. En Grafana, abrí **transporte → Mapa**, elegí **Últimos 15 minutos** y seleccioná **All** en los filtros **Empresas** y **Resultado de validación**. Con esos filtros, al finalizar el ejemplo en una instalación nueva, deberías ver **100 vehículos** en el mapa de ubicaciones y **1.200 validaciones** distribuidas en el mapa de calor.
+4. Abrí **Transporte - Expediciones detectadas** y mirá el panel **Detalle de expediciones**. Durante los dos minutos del ejemplo ya podés ver la hora de `inicio`. La columna `fin` queda vacía mientras la expedición está abierta. Para observar también el cierre, usá `--duracion 480` en el comando del paso 2. El productor simula seis minutos por sentido y, en ocho minutos, los vehículos alcanzan la cabecera e inician el regreso.
+5. Cuando termine el productor y se procese el último lote, ejecutá en Airflow `detener_stream_transporte` y `detener_stream_expediciones`. Podés consultar los datos ya almacenados con las consultas de streaming detenidas.
 
 El productor informa en la terminal cuántos mensajes confirmó Kafka en cada tópico. Para otra emisión, volvé a iniciar las consultas y ejecutá el mismo comando.
 
